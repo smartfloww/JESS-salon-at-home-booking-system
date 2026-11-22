@@ -7,8 +7,10 @@ import {
   HAIRCUT_GROUPS,
   HAIRCUT_HOURS_PER_PERSON,
   HAIRCUT_CATEGORY_TITLE,
+  HAIRCUT_PROMOS,
   MAJOR_CATEGORIES,
   MAJOR_SERVICES,
+  BUSINESS,
   findMajorService,
 } from '@/lib/catalogue';
 import { formatCurrency } from '@/lib/booking';
@@ -64,6 +66,30 @@ function MajorServiceInfo({ serviceName }: { serviceName: string }) {
   );
   if (!service) return null;
 
+  if (service.bookable === false) {
+    return (
+      <div className="service-price-detail">
+        <span>
+          {service.priceRange
+            ? `${formatCurrency(service.priceRange[0])}–${formatCurrency(service.priceRange[1])}`
+            : 'Price to be confirmed'}
+        </span>
+        <small>{service.note}</small>
+        {service.name === 'Hair Color Correction' && (
+          <small>Duration: {service.variants[0].durationHours} hrs</small>
+        )}
+        <a
+          className="text-link"
+          href={BUSINESS.messenger}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Message for booking <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    );
+  }
+
   if (service.note) {
     return (
       <div className="service-price-detail">
@@ -100,6 +126,7 @@ interface CategoryView {
   title: string;
   groups: { heading: string; services: string[] }[];
   isHaircuts?: boolean;
+  promos?: typeof HAIRCUT_PROMOS;
 }
 
 const categories: CategoryView[] = [
@@ -108,6 +135,7 @@ const categories: CategoryView[] = [
     isHaircuts: true,
     groups: HAIRCUT_GROUPS.map((g) => ({ heading: g.heading, services: g.services })),
   },
+  { title: 'Haircut Promos', groups: [], promos: HAIRCUT_PROMOS },
   ...MAJOR_CATEGORIES.map((c) => ({
     title: c.title,
     groups: [{ heading: 'Services', services: c.services }],
@@ -117,7 +145,9 @@ const categories: CategoryView[] = [
 function ServiceCategory({ category }: { category: CategoryView }) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLElement | null>(null);
-  const serviceCount = category.groups.reduce((n, g) => n + g.services.length, 0);
+  const serviceCount =
+    category.groups.reduce((n, g) => n + g.services.length, 0) +
+    (category.promos?.length ?? 0);
 
   useEffect(() => {
     if (!isOpen || !ref.current) return;
@@ -152,8 +182,12 @@ function ServiceCategory({ category }: { category: CategoryView }) {
               <ul className="service-item-list">
                 {group.services.map((serviceName) => (
                   <li key={serviceName} className="service-item-row">
-                    <span>{serviceName}</span>
-                    {category.isHaircuts ? (
+                  <span>
+                    {MAJOR_SERVICES.find((service) => service.name === serviceName)?.bookable === false
+                      ? <strong>{serviceName}</strong>
+                      : serviceName}
+                  </span>
+                  {category.isHaircuts ? (
                       <span className="service-price">
                         {formatCurrency(HAIRCUT_FIRST_PERSON_PRICE)} <small>· {HAIRCUT_HOURS_PER_PERSON} hr</small>
                       </span>
@@ -165,6 +199,33 @@ function ServiceCategory({ category }: { category: CategoryView }) {
               </ul>
             </div>
           ))}
+          {category.promos && (
+            <div className="category-group">
+              <h4>Haircut promos</h4>
+              <ul className="service-item-list">
+                {category.promos.map((promo) => (
+                  <li className="service-item-row" key={promo.name}>
+                    <span>
+                      {promo.name}
+                      <small className="service-price">{promo.details}</small>
+                    </span>
+                    <span className="service-price">
+                      {formatCurrency(promo.price)}
+                      <br />
+                      <a
+                        className="text-link"
+                        href={BUSINESS.messenger}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Message for booking <span aria-hidden="true">↗</span>
+                      </a>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {category.isHaircuts && (
             <div className="category-group">
               <h4>Haircut pricing</h4>
@@ -183,7 +244,7 @@ export function ServicesContent() {
       <PageIntro
         eyebrow="A MENU OF POSSIBILITIES"
         title={<>Services, <em>made personal.</em></>}
-        text="From a fresh cut to a change in color or texture, tell us what you’re considering. We’ll help you find the right service for your hair."
+        text="From a fresh cut to a change in color or texture, tell us what you’re considering. We’ll help you inquire about the right service for your hair."
       />
       <section className="services-menu section-shell">
         <div className="menu-aside">
@@ -208,8 +269,8 @@ export function ServicesContent() {
           <p className="eyebrow">BEFORE WE BEGIN</p>
           <h2>Let’s talk about<br /><em>your hair first.</em></h2>
           <p>
-            Share your current hair length, color history and a reference photo when you book. We
-            can discuss the service details and pricing before confirming a date.
+            Share your current hair length, color history and a reference photo when you inquire. We
+            can discuss the service details and pricing before you book.
           </p>
         </div>
       </section>

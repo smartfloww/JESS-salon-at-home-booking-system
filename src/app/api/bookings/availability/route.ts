@@ -6,6 +6,7 @@ import {
   validateCombination,
   type BookingSelection,
 } from '@/lib/booking';
+import { findBookableMajorService, findVariant } from '@/lib/catalogue';
 import { getReservedBlocks, isDateBlocked } from '@/lib/booking-server';
 import { isSupabaseConfigured } from '@/lib/env';
 
@@ -43,6 +44,16 @@ export async function POST(request: Request) {
 
   const haircutQty = Math.max(0, Math.floor(selection.haircutQuantity || 0));
   const majorCount = (selection.majorSelections ?? []).length;
+
+  for (const major of selection.majorSelections ?? []) {
+    const service = findBookableMajorService(major.serviceId);
+    if (!service || !findVariant(service, major.variantId)) {
+      return NextResponse.json(
+        { error: 'One or more selected services are not available for online booking.' },
+        { status: 422 },
+      );
+    }
+  }
 
   // Combination rules (server-authoritative).
   const combo = validateCombination(haircutQty, majorCount);

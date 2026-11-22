@@ -20,7 +20,7 @@ import {
   SERVICE_AREAS,
   WORKING_END_HOUR,
   WORKING_START_HOUR,
-  findMajorService,
+  findBookableMajorService,
   findVariant,
   type ServiceArea,
 } from './catalogue';
@@ -157,7 +157,7 @@ export function haircutTotal(quantity: number): number {
 /** Sum of selected major-service variant prices. */
 export function majorTotal(selections: MajorSelection[]): number {
   return selections.reduce((sum, sel) => {
-    const service = findMajorService(sel.serviceId);
+    const service = findBookableMajorService(sel.serviceId);
     if (!service) return sum;
     const variant = findVariant(service, sel.variantId);
     if (!variant) return sum;
@@ -167,7 +167,7 @@ export function majorTotal(selections: MajorSelection[]): number {
 
 function majorReservationFee(selections: MajorSelection[]): number {
   return selections.reduce((sum, sel) => {
-    const service = findMajorService(sel.serviceId);
+    const service = findBookableMajorService(sel.serviceId);
     if (!service) return sum;
     const variant = findVariant(service, sel.variantId);
     if (!variant) return sum;
@@ -210,7 +210,7 @@ export function getServiceArea(id: string): ServiceArea | undefined {
 export function serviceHours(selection: BookingSelection): number {
   const haircut = selection.haircutQuantity * HAIRCUT_HOURS_PER_PERSON;
   const major = selection.majorSelections.reduce((sum, sel) => {
-    const service = findMajorService(sel.serviceId);
+    const service = findBookableMajorService(sel.serviceId);
     if (!service) return sum;
     const variant = findVariant(service, sel.variantId);
     if (!variant) return sum;

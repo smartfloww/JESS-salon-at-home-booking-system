@@ -27,11 +27,23 @@ import {
   type BookingSelection,
   type TimeBlock,
 } from '../src/lib/booking';
-import { findMajorService, findVariant, SERVICE_AREAS } from '../src/lib/catalogue';
+import {
+  BOOKABLE_MAJOR_CATEGORIES,
+  BOOKABLE_MAJOR_SERVICES,
+  HAIRCUT_GROUPS,
+  HAIRCUT_PROMOS,
+  MAJOR_CATEGORIES,
+  MAJOR_SERVICES,
+  findBookableMajorService,
+  findMajorService,
+  findVariant,
+  SERVICE_AREAS,
+} from '../src/lib/catalogue';
 import {
   getDashboardDateRange,
   summarizeDashboardBookings,
 } from '../src/lib/admin-dashboard';
+import { resolveBooking } from '../src/lib/booking-server';
 
 function sel(haircutQuantity: number, majorIds: [string, string][]): BookingSelection {
   return {
@@ -40,6 +52,106 @@ function sel(haircutQuantity: number, majorIds: [string, string][]): BookingSele
     serviceAreaId: 'metro-manila',
   };
 }
+
+test('catalogue matches the approved service names and booking availability', () => {
+  assert.deepEqual(HAIRCUT_GROUPS.flatMap((group) => group.services), [
+    'Classic Haircut',
+    'Modern Haircut',
+    'Pixie Cut',
+    'Bob Cut',
+    'Bixie Cut',
+    'Wolf Cut',
+    'Layered Cut',
+    'Curtain Bangs',
+    'Haircut for Busy Moms',
+    "Kids' Haircut",
+    'Haircut for Busy Professionals',
+    'Haircut for Senior Citizens',
+    'Haircut for Basketball Players',
+    'Haircut for Persons with Disabilities (PWD)',
+    'Haircut for Persons with Special Needs',
+  ]);
+  assert.deepEqual(HAIRCUT_PROMOS, [
+    { name: 'Haircut promo', details: 'For 10 people', price: 3000 },
+    { name: 'Event haircut promo', details: 'For 20–30 people', price: 5000 },
+  ]);
+  assert.deepEqual(MAJOR_CATEGORIES.map((category) => category.title), [
+    'Toupee Haircut & Hairstyling',
+    'Hair Coloring',
+    'Hair Treatments',
+  ]);
+  assert.deepEqual(MAJOR_CATEGORIES.flatMap((category) => category.services), [
+    'Haircut and Hairstyling for Toupee Hair',
+    'Hair Blending',
+    'Basic Hair Color',
+    'Fashion Hair Color w/Treatment',
+    'Highlights w/ Toner',
+    'Highlights, Toner w/ Deep Treatment',
+    'Hair Color Correction',
+    'Hot Oil Treatment',
+    'Hair Mask Treatment',
+    'Brazilian / Botox / Keratin',
+    'Collagen Treatment',
+  ]);
+  assert.deepEqual(BOOKABLE_MAJOR_CATEGORIES.flatMap((category) => category.services), [
+    'Haircut and Hairstyling for Toupee Hair',
+    'Hair Blending',
+    'Basic Hair Color',
+    'Fashion Hair Color w/Treatment',
+    'Highlights w/ Toner',
+    'Highlights, Toner w/ Deep Treatment',
+    'Hot Oil Treatment',
+    'Hair Mask Treatment',
+    'Collagen Treatment',
+  ]);
+  assert.equal(BOOKABLE_MAJOR_SERVICES.length, 9);
+  assert.equal(findBookableMajorService('hair-color-correction'), undefined);
+  assert.equal(findBookableMajorService('brazilian-botox-keratin'), undefined);
+  assert.ok(findMajorService('hair-color-correction'));
+});
+
+test('catalogue prices and durations match the approved price tables', () => {
+  const expected: Record<string, [string, number, number][]> = {
+    'basic-hair-color': [
+      ['Roots Regrowth', 1500, 2], ['Short', 2000, 3], ['Medium', 2500, 3],
+      ['Long', 3000, 4], ['Extra Long', 3500, 4], ['Super Long', 4000, 4],
+    ],
+    'fashion-color': [
+      ['Roots Regrowth', 4999, 5], ['Short', 5500, 5], ['Medium', 6000, 6],
+      ['Long', 6500, 7], ['Extra Long', 7000, 7], ['Super Long', 7500, 7],
+    ],
+    'highlights-with-toner': [
+      ['Roots Regrowth', 2500, 4], ['Short', 3000, 4], ['Medium', 3500, 5],
+      ['Long', 4000, 5], ['Extra Long', 5000, 6], ['Super Long', 6000, 6],
+    ],
+    'highlights-toner-deep-treatment': [
+      ['Roots Regrowth', 3500, 5], ['Short', 4000, 6], ['Medium', 5000, 7],
+      ['Long', 6000, 7], ['Extra Long', 7000, 7], ['Super Long', 8000, 7],
+    ],
+    'hot-oil-treatment': [
+      ['Roots Regrowth', 500, 2], ['Short', 1000, 2], ['Medium', 1500, 2],
+      ['Long', 2000, 3], ['Extra Long', 2300, 3], ['Super Long', 2500, 3],
+    ],
+    'hair-mask-treatment': [
+      ['Roots Regrowth', 1500, 2], ['Short', 2000, 2], ['Medium', 2500, 2],
+      ['Long', 3000, 3], ['Extra Long', 3500, 3], ['Super Long', 4000, 3],
+    ],
+    'collagen-treatment': [
+      ['Roots Regrowth', 3500, 3], ['Short', 4000, 3], ['Medium', 5000, 4],
+      ['Long', 5500, 5], ['Extra Long', 6000, 6], ['Super Long', 7000, 6],
+    ],
+  };
+  for (const [serviceId, variants] of Object.entries(expected)) {
+    const service = findMajorService(serviceId);
+    assert.ok(service, `Missing finalized service ${serviceId}`);
+    assert.deepEqual(
+      service.variants.map(({ label, price, durationHours }) => [label, price, durationHours]),
+      variants,
+      `${service.name} variants should match the approved menu`,
+    );
+  }
+  assert.deepEqual(findMajorService('hair-color-correction')?.priceRange, [2500, 7000]);
+});
 
 /* ------------------------------------------------------------------ */
 /* Combination rules                                                   */
@@ -132,10 +244,10 @@ test('pricing: 1 haircut + 1 major service', () => {
 });
 
 test('pricing: 2 major services alone', () => {
-  const a = findMajorService('hair-rebonding')!;
-  const av = findVariant(a, 'short')!; // 2800, 4h
-  const b = findMajorService('modern-ventosa')!;
-  const bv = findVariant(b, 'standard')!; // 1500, 1h
+  const a = findMajorService('basic-hair-color')!;
+  const av = findVariant(a, 'medium')!; // 2500, 3h
+  const b = findMajorService('hair-blending')!;
+  const bv = findVariant(b, 'standard')!; // 1000, 1h
   const s: BookingSelection = {
     haircutQuantity: 0,
     majorSelections: [
@@ -145,13 +257,13 @@ test('pricing: 2 major services alone', () => {
     serviceAreaId: 'cavite',
   };
   const p = calculatePricing(s);
-  assert.equal(p.totalPrice, 2800 + 1500);
-  assert.equal(p.reservationFee, 3000); // 2 * 1500
-  assert.equal(p.remainingBalance, 4300 - 3000);
+  assert.equal(p.totalPrice, 2500 + 1000);
+  assert.equal(p.reservationFee, 1500 + 500);
+  assert.equal(p.remainingBalance, 3500 - 2000);
 });
 
 test('pricing: the same major service can be selected twice', () => {
-  const service = findMajorService('modern-ventosa')!;
+  const service = findMajorService('hair-blending')!;
   const variant = findVariant(service, 'standard')!;
   const selection: BookingSelection = {
     haircutQuantity: 0,
@@ -163,7 +275,7 @@ test('pricing: the same major service can be selected twice', () => {
   };
   const pricing = calculatePricing(selection);
   assert.equal(pricing.majorTotal, variant.price * 2);
-  assert.equal(pricing.reservationFee, 3000);
+  assert.equal(pricing.reservationFee, 1000);
   assert.equal(serviceHours(selection), variant.durationHours * 2);
 });
 
@@ -172,14 +284,14 @@ test('pricing: the same major service can be selected twice', () => {
 /* ------------------------------------------------------------------ */
 
 test('duration: service hours = haircut hours + major hours', () => {
-  const svc = findMajorService('deep-treatment')!;
-  const v = findVariant(svc, 'medium')!; // 3h
+  const svc = findMajorService('hot-oil-treatment')!;
+  const v = findVariant(svc, 'medium')!; // 2h
   const s: BookingSelection = {
     haircutQuantity: 1,
     majorSelections: [{ serviceId: svc.id, variantId: v.id }],
     serviceAreaId: 'metro-manila',
   };
-  assert.equal(serviceHours(s), 1 + 3); // 1h haircut + 3h treatment
+  assert.equal(serviceHours(s), 1 + 2); // 1h haircut + 2h treatment
 });
 
 test('roundUpToHour rounds 2.5 -> 3 and 5 -> 5', () => {
@@ -201,16 +313,16 @@ test('duration: committed hours = ceil(service + travel)', () => {
   assert.equal(d1.travelHours, 1.5);
   assert.equal(d1.committedHours, 3);
 
-  // 3h service + 2h travel cavite = 5h
-  const svc = findMajorService('deep-treatment')!;
-  const v = findVariant(svc, 'medium')!; // 3h
+  // 2h service + 2h travel cavite = 4h
+  const svc = findMajorService('hot-oil-treatment')!;
+  const v = findVariant(svc, 'medium')!; // 2h
   const s2: BookingSelection = {
     haircutQuantity: 0,
     majorSelections: [{ serviceId: svc.id, variantId: v.id }],
     serviceAreaId: 'cavite',
   };
   const d2 = calculateDuration(s2);
-  assert.equal(d2.committedHours, 5);
+  assert.equal(d2.committedHours, 4);
 });
 
 test('scheduling: blocksOverlap detects overlap and adjacency', () => {
@@ -347,14 +459,57 @@ test('dashboard counts active bookings and full-price revenue only when complete
 /* Catalogue integrity                                                */
 /* ------------------------------------------------------------------ */
 
-test('catalogue: every major service has at least one variant with price>0', () => {
-  for (const s of require('../src/lib/catalogue').MAJOR_SERVICES) {
+test('catalogue: every online major service has a confirmed price and duration', () => {
+  for (const s of BOOKABLE_MAJOR_SERVICES) {
     assert.ok(s.variants.length >= 1, `${s.name} has no variants`);
     for (const v of s.variants) {
       assert.ok(v.price > 0, `${s.name}/${v.label} has no price`);
       assert.ok(v.durationHours >= 1, `${s.name}/${v.label} has no duration`);
     }
   }
+});
+
+test('catalogue: consultation-priced services are excluded from online booking', () => {
+  const consultationServices = MAJOR_SERVICES.filter((service) => service.bookable === false);
+  assert.deepEqual(
+    consultationServices.map((service) => service.name),
+    ['Hair Color Correction', 'Brazilian / Botox / Keratin'],
+  );
+  assert.ok(consultationServices.every((service) => service.note));
+  assert.ok(consultationServices.every((service) => service.variants[0].durationHours >= 1));
+});
+
+test('booking server resolves finalized prices and rejects consultation-only services', () => {
+  const resolved = resolveBooking({
+    haircutQuantity: 0,
+    majorSelections: [{ serviceId: 'basic-hair-color', variantId: 'medium' }],
+    serviceAreaId: 'metro-manila',
+    customerName: 'Test Customer',
+    customerEmail: 'test@example.com',
+    customerMobile: '+639000000000',
+    serviceAddress: 'Test address',
+    appointmentDate: '2027-01-15',
+    departureHour: 8,
+  });
+  assert.equal(resolved.majorRows[0].name, 'Basic Hair Color');
+  assert.equal(resolved.majorRows[0].price, 2500);
+  assert.equal(resolved.pricing.totalPrice, 2500);
+  assert.equal(resolved.pricing.reservationFee, 1500);
+
+  assert.throws(
+    () => resolveBooking({
+      haircutQuantity: 0,
+      majorSelections: [{ serviceId: 'hair-color-correction', variantId: 'consultation' }],
+      serviceAreaId: 'metro-manila',
+      customerName: 'Test Customer',
+      customerEmail: 'test@example.com',
+      customerMobile: '+639000000000',
+      serviceAddress: 'Test address',
+      appointmentDate: '2027-01-15',
+      departureHour: 8,
+    }),
+    /unavailable for online booking/,
+  );
 });
 
 test('catalogue: 4 service areas with travel times', () => {

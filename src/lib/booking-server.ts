@@ -46,7 +46,7 @@ import {
   type TimeBlock,
 } from '@/lib/booking';
 import { SLOT_LOCK_MINUTES } from '@/lib/catalogue';
-import { findMajorService, findVariant } from '@/lib/catalogue';
+import { findBookableMajorService, findVariant } from '@/lib/catalogue';
 import {
   getDashboardDateRange,
   summarizeDashboardBookings,
@@ -208,8 +208,10 @@ export function resolveBooking(input: CreateBookingInput): {
   // Resolve & trust catalogue only.
   const majorRows: MajorSelectionRow[] = [];
   for (const sel of majorSelections) {
-    const service = findMajorService(sel.serviceId);
-    if (!service) throw new Error(`Unknown service: ${sel.serviceId}`);
+    const service = findBookableMajorService(sel.serviceId);
+    if (!service) {
+      throw new Error(`Unknown or unavailable for online booking: ${sel.serviceId}`);
+    }
     const variant = findVariant(service, sel.variantId);
     if (!variant) throw new Error(`Unknown variant: ${sel.variantId}`);
     majorRows.push({

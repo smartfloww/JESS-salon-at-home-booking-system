@@ -2,7 +2,7 @@
  * JESS Salon at Home — Service Catalogue
  *
  * This file is the single source of truth for all service information,
- * extracted directly from the existing website's Services page.
+ * mirrored from the approved static website's Services page.
  *
  * The Services page (public display) and the Book page (booking flow)
  * both read from this catalogue. Backend price/duration calculations
@@ -10,16 +10,15 @@
  *
  * Booking combination rules (see booking-rules.ts):
  *   - A "haircut" unit = one person getting any haircut from the Haircuts category.
- *   - A "major service" = any service NOT in the Haircuts category (coloring,
- *     treatments, straightening, rebonding, perming, toupee styling, massage, ventosa).
+ *   - A "major service" = any fixed-price service outside the Haircuts category.
+ *   - Consultation-priced services remain listed but are not offered in online checkout.
  *
  * Pricing notes (from existing site):
  *   - Haircuts: first person ₱999, each additional person +₱500. Duration 1 hr per person.
  *   - Major services: price & duration depend on the chosen variant (length/option).
  *
- * Classification assumption (documented): every service outside the "Haircuts"
- * category is treated as a major service. This includes Toupee styling, Massage
- * and Modern Ventosa, because they live in their own categories with their own pricing.
+ * Group haircut promos are booked by message and are not part of the individual
+ * haircut booking flow.
  */
 
 export type ServiceType = 'haircut' | 'major';
@@ -40,6 +39,9 @@ export interface Service {
   variants: ServiceVariant[];
   /** Optional note shown under the price (e.g. consultation required). */
   note?: string;
+  /** Services without a confirmed price are listed but not offered in online checkout. */
+  bookable?: boolean;
+  priceRange?: [number, number];
 }
 
 /* ------------------------------------------------------------------ */
@@ -118,6 +120,18 @@ export const HAIRCUT_FIRST_PERSON_PRICE = 999;
 export const HAIRCUT_ADDITIONAL_PERSON_PRICE = 500;
 export const HAIRCUT_HOURS_PER_PERSON = 1;
 
+export interface HaircutPromo {
+  name: string;
+  details: string;
+  price: number;
+}
+
+/** Group promos are booked by message, not through the individual haircut flow. */
+export const HAIRCUT_PROMOS: HaircutPromo[] = [
+  { name: 'Haircut promo', details: 'For 10 people', price: 3000 },
+  { name: 'Event haircut promo', details: 'For 20–30 people', price: 5000 },
+];
+
 /** Maximum number of haircut people in a single booking. */
 export const MAX_HAIRCUTS = 5;
 /** Maximum number of major services in a single booking (when no haircut). */
@@ -176,7 +190,7 @@ export const MAJOR_SERVICES: Service[] = [
   },
   {
     id: 'fashion-color',
-    name: 'Fashion Color',
+    name: 'Fashion Hair Color w/Treatment',
     type: 'major',
     category: 'Hair Coloring',
     variants: lengthVariants([
@@ -189,49 +203,57 @@ export const MAJOR_SERVICES: Service[] = [
     ]),
   },
   {
-    id: 'special-hair-color',
-    name: 'Special Hair Color',
+    id: 'highlights-with-toner',
+    name: 'Highlights w/ Toner',
     type: 'major',
     category: 'Hair Coloring',
-    variants: [{ id: 'standard', label: 'Standard', price: 5991, durationHours: 6 }],
+    variants: lengthVariants([
+      ['Roots Regrowth', 2500, 4],
+      ['Short', 3000, 4],
+      ['Medium', 3500, 5],
+      ['Long', 4000, 5],
+      ['Extra Long', 5000, 6],
+      ['Super Long', 6000, 6],
+    ]),
+  },
+  {
+    id: 'highlights-toner-deep-treatment',
+    name: 'Highlights, Toner w/ Deep Treatment',
+    type: 'major',
+    category: 'Hair Coloring',
+    variants: lengthVariants([
+      ['Roots Regrowth', 3500, 5],
+      ['Short', 4000, 6],
+      ['Medium', 5000, 7],
+      ['Long', 6000, 7],
+      ['Extra Long', 7000, 7],
+      ['Super Long', 8000, 7],
+    ]),
   },
   {
     id: 'hair-color-correction',
     name: 'Hair Color Correction',
     type: 'major',
     category: 'Hair Coloring',
-    variants: [{ id: 'standard', label: 'Standard', price: 5991, durationHours: 7 }],
-    note: 'Price depends on hair length and complexity. Consultation may be required for complicated corrections. Duration: up to 7 hrs.',
+    variants: [{ id: 'consultation', label: 'Price confirmed at visit', price: 0, durationHours: 7 }],
+    bookable: false,
+    priceRange: [2500, 7000],
+    note: 'A ₱1,500 reservation fee applies. Final pricing will be confirmed during an in-person consultation after assessing your hair. Complicated corrections may require a separate consultation.',
   },
 
   // ---- Hair Treatments ----
-  {
-    id: 'deep-treatment',
-    name: 'Deep Treatment',
-    type: 'major',
-    category: 'Hair Treatments',
-    variants: lengthVariants([
-      ['Roots Regrowth', 1500, 3],
-      ['Short', 2000, 3],
-      ['Medium', 2500, 3],
-      ['Long', 3000, 6],
-      ['Extra Long', 3500, 6],
-      ['Super Long', 4000, 6],
-    ]),
-  },
   {
     id: 'hot-oil-treatment',
     name: 'Hot Oil Treatment',
     type: 'major',
     category: 'Hair Treatments',
     variants: lengthVariants([
-      ['Regular', 500, 3],
-      ['Small', 1000, 3],
-      ['Medium', 1500, 3],
-      ['Large', 2000, 3],
-      ['Extra Large', 2300, 6],
-      ['Extra Extra', 2500, 6],
-      ['Super Long', 2500, 6],
+      ['Roots Regrowth', 500, 2],
+      ['Short', 1000, 2],
+      ['Medium', 1500, 2],
+      ['Long', 2000, 3],
+      ['Extra Long', 2300, 3],
+      ['Super Long', 2500, 3],
     ]),
   },
   {
@@ -240,44 +262,22 @@ export const MAJOR_SERVICES: Service[] = [
     type: 'major',
     category: 'Hair Treatments',
     variants: lengthVariants([
-      ['Regular', 1500, 3],
-      ['Small', 1600, 3],
-      ['Medium', 2000, 3],
-      ['Large', 2500, 3],
-      ['Extra Large', 3000, 6],
-      ['Extra Extra', 3500, 6],
-      ['Super Long', 3500, 6],
+      ['Roots Regrowth', 1500, 2],
+      ['Short', 2000, 2],
+      ['Medium', 2500, 2],
+      ['Long', 3000, 3],
+      ['Extra Long', 3500, 3],
+      ['Super Long', 4000, 3],
     ]),
   },
   {
-    id: 'keratin-treatment',
-    name: 'Keratin Treatment',
+    id: 'brazilian-botox-keratin',
+    name: 'Brazilian / Botox / Keratin',
     type: 'major',
     category: 'Hair Treatments',
-    variants: lengthVariants([
-      ['Regular', 1500, 3],
-      ['Small', 2000, 3],
-      ['Medium', 2500, 3],
-      ['Large', 3000, 3],
-      ['Extra Large', 3500, 6],
-      ['Extra Extra', 3500, 6],
-      ['Super Long', 3500, 6],
-    ]),
-  },
-  {
-    id: 'brazilian-botox-treatment',
-    name: 'Brazilian Botox Treatment',
-    type: 'major',
-    category: 'Hair Treatments',
-    variants: lengthVariants([
-      ['Regular', 1500, 3],
-      ['Small', 2000, 3],
-      ['Medium', 2500, 3],
-      ['Large', 3000, 3],
-      ['Extra Large', 3500, 6],
-      ['Extra Extra', 3500, 6],
-      ['Super Long', 3500, 6],
-    ]),
+    variants: [{ id: 'consultation', label: 'Price confirmed at visit', price: 0, durationHours: 3 }],
+    bookable: false,
+    note: 'Price to be confirmed after assessing your hair. Please message JESS to arrange this service.',
   },
   {
     id: 'collagen-treatment',
@@ -285,163 +285,57 @@ export const MAJOR_SERVICES: Service[] = [
     type: 'major',
     category: 'Hair Treatments',
     variants: lengthVariants([
-      ['Regular', 3500, 3],
-      ['Small', 4000, 3],
-      ['Medium', 5000, 3],
-      ['Large', 5500, 3],
-      ['Extra Large', 6000, 6],
-      ['Extra Extra', 6000, 6],
-      ['Super Long', 6000, 6],
+      ['Roots Regrowth', 3500, 3],
+      ['Short', 4000, 3],
+      ['Medium', 5000, 4],
+      ['Long', 5500, 5],
+      ['Extra Long', 6000, 6],
+      ['Super Long', 7000, 6],
     ]),
-  },
-  {
-    id: 'brazilian-hair-treatment',
-    name: 'Brazilian Hair Treatment',
-    type: 'major',
-    category: 'Hair Treatments',
-    variants: lengthVariants([
-      ['Roots Regrowth', 5991, 3],
-      ['Short', 5991, 3],
-      ['Medium', 5991, 3],
-      ['Long', 5991, 6],
-      ['Extra Long', 5991, 6],
-      ['Super Long', 5991, 6],
-    ]),
-  },
-
-  // ---- Hair Straightening ----
-  {
-    id: 'hair-straightening',
-    name: 'Hair Straightening',
-    type: 'major',
-    category: 'Hair Straightening',
-    variants: lengthVariants([
-      ['Roots Regrowth', 5991, 4],
-      ['Short', 5991, 4],
-      ['Medium', 5991, 5],
-      ['Long', 5991, 7],
-      ['Extra Long', 5991, 7],
-      ['Super Long', 5991, 7],
-    ]),
-  },
-
-  // ---- Hair Rebonding ----
-  {
-    id: 'hair-rebonding',
-    name: 'Hair Rebonding',
-    type: 'major',
-    category: 'Hair Rebonding',
-    variants: lengthVariants([
-      ['Roots Regrowth (1–3 inches)', 2500, 4],
-      ['Short', 2800, 4],
-      ['Medium', 3100, 4],
-      ['Long', 3500, 4],
-      ['Extra Long', 4000, 4],
-      ['Super Long', 5000, 4],
-    ]),
-  },
-
-  // ---- Hair Perming ----
-  {
-    id: 'hair-perming',
-    name: 'Hair Perming',
-    type: 'major',
-    category: 'Hair Perming',
-    variants: lengthVariants([
-      ['Roots Regrowth', 2000, 4],
-      ['Short', 2500, 4],
-      ['Medium', 3000, 4],
-      ['Long', 3500, 4],
-      ['Extra Long', 4000, 4],
-      ['Super Long', 5000, 4],
-    ]),
-  },
-
-  // ---- Rebond Promo Package ----
-  {
-    id: 'rebond-color-keratin',
-    name: 'Rebond + Color + Keratin',
-    type: 'major',
-    category: 'Rebond Promo Package',
-    variants: lengthVariants([
-      ['Roots Regrowth', 3000, 4],
-      ['Short', 3500, 4],
-      ['Medium', 4000, 6],
-      ['Long', 4500, 7],
-      ['Extra Long', 5000, 7],
-      ['Super Long', 6000, 7],
-    ]),
-  },
-
-  // ---- Massage Services ----
-  {
-    id: 'full-body-massage',
-    name: 'Full Body Massage',
-    type: 'major',
-    category: 'Massage Services',
-    variants: [{ id: 'standard', label: 'Standard', price: 1500, durationHours: 1 }],
-  },
-  {
-    id: 'swedish-massage',
-    name: 'Swedish Massage',
-    type: 'major',
-    category: 'Massage Services',
-    variants: [{ id: 'standard', label: 'Standard', price: 1500, durationHours: 1 }],
-  },
-  {
-    id: 'back-massage',
-    name: 'Back Massage',
-    type: 'major',
-    category: 'Massage Services',
-    variants: [{ id: 'standard', label: 'Standard', price: 5991, durationHours: 1 }],
-  },
-  {
-    id: 'hand-foot-massage',
-    name: 'Hand and Foot Massage',
-    type: 'major',
-    category: 'Massage Services',
-    variants: [{ id: 'standard', label: 'Standard', price: 5991, durationHours: 1 }],
-  },
-  {
-    id: 'hand-foot-reflexology',
-    name: 'Hand and Foot Reflexology',
-    type: 'major',
-    category: 'Massage Services',
-    variants: [{ id: 'standard', label: 'Standard', price: 5991, durationHours: 1 }],
-  },
-
-  // ---- Modern Ventosa ----
-  {
-    id: 'modern-ventosa',
-    name: 'Modern Ventosa',
-    type: 'major',
-    category: 'Modern Ventosa',
-    variants: [{ id: 'standard', label: 'Standard', price: 1500, durationHours: 1 }],
   },
 ];
 
 /** Category display order for the Services page (mirrors the existing site). */
 export const MAJOR_CATEGORIES: { title: string; services: string[] }[] = [
   { title: 'Toupee Haircut & Hairstyling', services: ['Haircut and Hairstyling for Toupee Hair', 'Hair Blending'] },
-  { title: 'Hair Coloring', services: ['Basic Hair Color', 'Fashion Color', 'Special Hair Color', 'Hair Color Correction'] },
+  {
+    title: 'Hair Coloring',
+    services: [
+      'Basic Hair Color',
+      'Fashion Hair Color w/Treatment',
+      'Highlights w/ Toner',
+      'Highlights, Toner w/ Deep Treatment',
+      'Hair Color Correction',
+    ],
+  },
   {
     title: 'Hair Treatments',
-    services: ['Deep Treatment', 'Hot Oil Treatment', 'Hair Mask Treatment', 'Keratin Treatment', 'Brazilian Botox Treatment', 'Collagen Treatment', 'Brazilian Hair Treatment'],
+    services: ['Hot Oil Treatment', 'Hair Mask Treatment', 'Brazilian / Botox / Keratin', 'Collagen Treatment'],
   },
-  { title: 'Hair Straightening', services: ['Hair Straightening'] },
-  { title: 'Hair Rebonding', services: ['Hair Rebonding'] },
-  { title: 'Hair Perming', services: ['Hair Perming'] },
-  { title: 'Rebond Promo Package', services: ['Rebond + Color + Keratin'] },
-  {
-    title: 'Massage Services',
-    services: ['Full Body Massage', 'Swedish Massage', 'Back Massage', 'Hand and Foot Massage', 'Hand and Foot Reflexology'],
-  },
-  { title: 'Modern Ventosa', services: ['Modern Ventosa'] },
 ];
+
+/** Online-bookable categories omit consultation-priced services. */
+export const BOOKABLE_MAJOR_CATEGORIES = MAJOR_CATEGORIES
+  .map((category) => ({
+    ...category,
+    services: category.services.filter((name) =>
+      MAJOR_SERVICES.some((service) => service.name === name && service.bookable !== false),
+    ),
+  }))
+  .filter((category) => category.services.length > 0);
+
+export const BOOKABLE_MAJOR_SERVICES = MAJOR_SERVICES.filter(
+  (service) => service.bookable !== false,
+);
 
 /** Look up a major service by id. */
 export function findMajorService(id: string): Service | undefined {
   return MAJOR_SERVICES.find((s) => s.id === id);
+}
+
+/** Look up a major service that has a confirmed online price. */
+export function findBookableMajorService(id: string): Service | undefined {
+  return BOOKABLE_MAJOR_SERVICES.find((s) => s.id === id);
 }
 
 /** Look up a variant within a service. */

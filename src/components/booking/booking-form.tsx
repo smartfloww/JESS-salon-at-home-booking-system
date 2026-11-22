@@ -5,10 +5,10 @@ import {
   HAIRCUT_GROUPS,
   MAX_HAIRCUTS,
   MAX_MAJORS_ONLY,
-  MAJOR_CATEGORIES,
-  MAJOR_SERVICES,
+  BOOKABLE_MAJOR_CATEGORIES,
+  BOOKABLE_MAJOR_SERVICES,
   SERVICE_AREAS,
-  findMajorService,
+  findBookableMajorService,
   findVariant,
 } from '@/lib/catalogue';
 import {
@@ -425,7 +425,7 @@ function StepServices({
         <h3 style={{ ...sectionH3, marginTop: 24 }}>
           Major services {majors.length > 0 && <span style={muted}>· {majors.length} selected</span>}
         </h3>
-        {MAJOR_CATEGORIES.map((cat) => (
+        {BOOKABLE_MAJOR_CATEGORIES.map((cat) => (
           <section className={`major-category ${openCategory === cat.title ? 'open' : ''}`} key={cat.title}>
             <button
               className="major-category-toggle"
@@ -442,7 +442,7 @@ function StepServices({
             {openCategory === cat.title && (
               <div className="major-group">
                 {cat.services.map((serviceName) => {
-                  const service = MAJOR_SERVICES.find((s) => s.name === serviceName);
+                  const service = BOOKABLE_MAJOR_SERVICES.find((s) => s.name === serviceName);
                   if (!service) return null;
                   const serviceSelections = majors.filter((m) => m.serviceId === service.id);
                   const selectedCount = serviceSelections.length;
@@ -733,7 +733,7 @@ function StepReview(props: {
           <div className="svc"><b>{props.haircutQty} haircut(s)</b></div>
         )}
         {groupMajorSelections(props.majors).map((m) => {
-          const svc = findMajorService(m.serviceId);
+          const svc = findBookableMajorService(m.serviceId);
           const v = svc ? findVariant(svc, m.variantId) : undefined;
           return (
             <div className="svc" key={`${m.serviceId}-${m.variantId}`}>
@@ -798,7 +798,7 @@ function Summary({
               <div className="summary-service"><b>{haircutQty} haircut(s)</b></div>
             )}
             {groupMajorSelections(majors).map((m) => {
-              const svc = findMajorService(m.serviceId);
+              const svc = findBookableMajorService(m.serviceId);
               const v = svc ? findVariant(svc, m.variantId) : undefined;
               return (
                 <div className="summary-service" key={`${m.serviceId}-${m.variantId}`}>
