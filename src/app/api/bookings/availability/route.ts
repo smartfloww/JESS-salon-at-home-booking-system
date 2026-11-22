@@ -6,7 +6,7 @@ import {
   validateCombination,
   type BookingSelection,
 } from '@/lib/booking';
-import { getReservedBlocks } from '@/lib/booking-server';
+import { getReservedBlocks, isDateBlocked } from '@/lib/booking-server';
 import { isSupabaseConfigured } from '@/lib/env';
 
 /**
@@ -73,8 +73,13 @@ export async function POST(request: Request) {
     );
   }
 
+  let blocked: boolean;
   let reserved;
   try {
+    blocked = await isDateBlocked(date);
+    if (blocked) {
+      return NextResponse.json({ date, blocked: true, slots: [] });
+    }
     reserved = await getReservedBlocks(date);
   } catch {
     return NextResponse.json(
@@ -92,6 +97,7 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     date,
+    blocked: false,
     committedHours: duration.committedHours,
     serviceHours: duration.serviceHours,
     travelHours: duration.travelHours,

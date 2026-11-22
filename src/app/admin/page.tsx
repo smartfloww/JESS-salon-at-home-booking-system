@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { BarChart3, CalendarDays, ClipboardList, Coins } from 'lucide-react';
+import { Ban, BarChart3, CalendarDays, ClipboardList, Coins } from 'lucide-react';
 import { formatCurrency, formatDateLong, formatTime } from '@/lib/booking';
 import type { AdminDashboardStats, DashboardPeriod } from '@/lib/admin-dashboard';
+import { BlockedDates } from '@/components/admin/blocked-dates';
 import '@/components/booking/booking.css';
 
 type TabStatus = 'pending' | 'paid' | 'completed';
@@ -52,7 +53,7 @@ interface Booking {
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [section, setSection] = useState<'bookings' | 'revenue'>('bookings');
+  const [section, setSection] = useState<'bookings' | 'revenue' | 'blocked-dates'>('bookings');
   const [tab, setTab] = useState<TabStatus>('paid');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
@@ -187,11 +188,15 @@ export default function AdminDashboard() {
       </header>
 
       <main className="admin-main">
-        <h1 className="admin-page-title">{section === 'bookings' ? 'Bookings' : 'Revenue'}</h1>
+        <h1 className="admin-page-title">
+          {section === 'bookings' ? 'Bookings' : section === 'revenue' ? 'Revenue' : 'Blocked Dates'}
+        </h1>
         <p className="admin-page-intro">
           {section === 'bookings'
             ? 'Manage your appointments. Default view shows Paid upcoming appointments.'
-            : 'A clear view of bookings and full service earnings.'}
+            : section === 'revenue'
+              ? 'A clear view of bookings and full service earnings.'
+              : 'Choose days when customers cannot make new bookings.'}
         </p>
 
         <div className="admin-section-tabs" role="tablist" aria-label="Admin sections">
@@ -212,6 +217,15 @@ export default function AdminDashboard() {
           >
             <BarChart3 size={17} aria-hidden="true" />
             Revenue
+          </button>
+          <button
+            className={`admin-section-tab ${section === 'blocked-dates' ? 'active' : ''}`}
+            onClick={() => setSection('blocked-dates')}
+            role="tab"
+            aria-selected={section === 'blocked-dates'}
+          >
+            <Ban size={17} aria-hidden="true" />
+            Blocked Dates
           </button>
         </div>
 
@@ -259,8 +273,10 @@ export default function AdminDashboard() {
               ))
             )}
           </>
-        ) : (
+        ) : section === 'revenue' ? (
           <RevenueDashboard />
+        ) : (
+          <BlockedDates />
         )}
       </main>
 

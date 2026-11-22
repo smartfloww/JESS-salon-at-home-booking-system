@@ -138,6 +138,20 @@ export async function getReservedBlocks(dateISO: string): Promise<TimeBlock[]> {
   return blocks;
 }
 
+/** Whether the salon owner has blocked this date for new bookings. */
+export async function isDateBlocked(dateISO: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  const supabase = createServiceClient();
+  const { data, error } = await supabase
+    .from('blocked_dates')
+    .select('blocked_date')
+    .eq('blocked_date', dateISO)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Boolean(data);
+}
+
 /** Whether a proposed block overlaps any reserved block for that date. */
 export async function isSlotAvailable(
   dateISO: string,
@@ -278,6 +292,15 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
       ok: false,
       error:
         'This time slot was just taken. Please select another departure time.',
+    };
+  }
+
+  // Check again immediately before insert so a recently blocked date cannot
+  // pass only because the customer loaded availability earlier.
+  if (await isDateBlocked(input.appointmentDate)) {
+    return {
+      ok: false,
+      error: 'This date is unavailable for new bookings. Please choose another date.',
     };
   }
 

@@ -108,18 +108,27 @@ export async function POST(request: Request) {
   }
 
   // Create the pending booking (server re-validates everything).
-  const result = await createBooking({
-    haircutQuantity: Number(body.haircutQuantity) || 0,
-    haircutTypeNotes: body.haircutTypeNotes,
-    majorSelections: Array.isArray(body.majorSelections) ? body.majorSelections : [],
-    serviceAreaId: body.serviceAreaId,
-    customerName: body.customerName,
-    customerEmail: body.customerEmail,
-    customerMobile: body.customerMobile,
-    serviceAddress: body.serviceAddress,
-    appointmentDate: body.appointmentDate,
-    departureHour,
-  });
+  let result: Awaited<ReturnType<typeof createBooking>>;
+  try {
+    result = await createBooking({
+      haircutQuantity: Number(body.haircutQuantity) || 0,
+      haircutTypeNotes: body.haircutTypeNotes,
+      majorSelections: Array.isArray(body.majorSelections) ? body.majorSelections : [],
+      serviceAreaId: body.serviceAreaId,
+      customerName: body.customerName,
+      customerEmail: body.customerEmail,
+      customerMobile: body.customerMobile,
+      serviceAddress: body.serviceAddress,
+      appointmentDate: body.appointmentDate,
+      departureHour,
+    });
+  } catch (error) {
+    console.error('Could not verify booking availability:', error);
+    return NextResponse.json(
+      { error: 'Could not verify availability. Please try again.' },
+      { status: 500 },
+    );
+  }
 
   if (!result.ok || !result.booking) {
     return NextResponse.json({ error: result.error }, { status: 422 });

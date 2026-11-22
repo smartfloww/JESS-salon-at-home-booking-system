@@ -22,6 +22,7 @@ import {
   type MajorSelection,
 } from '@/lib/booking';
 import { SLOT_LOCK_MINUTES } from '@/lib/catalogue';
+import { CalendarDays } from 'lucide-react';
 import './booking.css';
 
 interface SlotInfo {
@@ -60,6 +61,7 @@ export function BookingForm() {
   const [departureHour, setDepartureHour] = useState<number | null>(null);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState('');
+  const [dateBlocked, setDateBlocked] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -82,6 +84,7 @@ export function BookingForm() {
     let cancelled = false;
     setAvailabilityLoading(true);
     setAvailabilityError('');
+    setDateBlocked(false);
     setSlots([]);
     setDepartureHour(null);
     fetch('/api/bookings/availability', {
@@ -97,6 +100,7 @@ export function BookingForm() {
           return;
         }
         setSlots(data.slots ?? []);
+        setDateBlocked(Boolean(data.blocked));
         setAvailabilityError('');
       })
       .catch(() => {
@@ -170,6 +174,14 @@ export function BookingForm() {
     if (step > 1) setStep((s) => (s - 1) as Step);
   }
 
+  function changeAppointmentDate(value: string) {
+    setDate(value);
+    setDateBlocked(false);
+    setSlots([]);
+    setDepartureHour(null);
+    setAvailabilityError('');
+  }
+
   async function submit() {
     setSubmitting(true);
     setSubmitError('');
@@ -236,7 +248,8 @@ export function BookingForm() {
         {step === 4 && (
           <StepSchedule
             date={date}
-            onDate={setDate}
+            onDate={changeAppointmentDate}
+            dateBlocked={dateBlocked}
             slots={slots}
             loading={availabilityLoading}
             error={availabilityError}
@@ -625,7 +638,7 @@ function StepContact(props: {
 }
 
 function StepSchedule(props: {
-  date: string; onDate: (d: string) => void; slots: SlotInfo[]; loading: boolean;
+  date: string; onDate: (d: string) => void; dateBlocked: boolean; slots: SlotInfo[]; loading: boolean;
   error: string; departureHour: number | null; onPick: (h: number) => void;
   areaLabel?: string; travelHours: number;
 }) {
@@ -646,6 +659,17 @@ function StepSchedule(props: {
       {!props.date && <p className="slot-note">Select a date to see available departure times.</p>}
       {props.loading && <p className="slot-note">Checking availability…</p>}
       {props.error && <p className="slot-note" style={{ color: '#a33' }}>{props.error}</p>}
+      {props.dateBlocked && (
+        <div className="date-blocked-message" role="status">
+          <CalendarDays size={21} aria-hidden="true" />
+          <div>
+            <strong>JESS is booked that day</strong>
+            <p>
+              We’re not taking new appointments for this date. Choose another date to see available times.
+            </p>
+          </div>
+        </div>
+      )}
       {props.slots.length > 0 && (
         <>
           <div className="slot-grid">
