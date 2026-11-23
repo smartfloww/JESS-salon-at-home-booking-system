@@ -32,7 +32,11 @@
  */
 
 import { randomBytes } from 'crypto';
-import { createServiceClient, createAuthClient } from '@/lib/supabase/server';
+import {
+  createServiceClient,
+  createAuthClient,
+  getAdminUser,
+} from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/env';
 import {
   calculateDuration,
@@ -496,7 +500,7 @@ export async function recordWebhookEvent(
 /* Admin actions                                                       */
 /* ------------------------------------------------------------------ */
 
-/** Require an authenticated admin; throws if not signed in. */
+/** Require the configured admin; throws if not signed in or not authorized. */
 export async function requireAdmin() {
   const user = await getAdminUserSafe();
   if (!user) throw new Error('Unauthorized. Admin sign-in required.');
@@ -504,15 +508,7 @@ export async function requireAdmin() {
 }
 
 async function getAdminUserSafe() {
-  try {
-    const supabase = await createAuthClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    return user;
-  } catch {
-    return null;
-  }
+  return getAdminUser();
 }
 
 /** List bookings by status (admin dashboard). */

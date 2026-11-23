@@ -176,6 +176,9 @@ ON CONFLICT (id) DO UPDATE SET admin_user_id = EXCLUDED.admin_user_id;
 
 This is the single row the `is_admin()` RLS function checks. Only this user can
 read or modify bookings through the application flow.
+The server also checks this user ID before allowing access to the admin
+dashboard and admin APIs. Admin access is denied if this row is missing or
+cannot be verified.
 
 ### 6. Verify RLS
 

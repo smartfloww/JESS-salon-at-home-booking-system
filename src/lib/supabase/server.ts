@@ -80,16 +80,34 @@ export async function createAuthClient(): Promise<SupabaseClient> {
   });
 }
 
-/** Returns the authenticated admin user, or null if not signed in. */
+/** Returns the configured admin user, or null if not signed in or not an admin. */
 export async function getAdminUser() {
   if (!isSupabaseConfigured()) return null;
+
+  let user;
   try {
     const supabase = await createAuthClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    return user;
-  } catch {
+    const { data, error } = await supabase.auth.getUser();
+    if (error) return null;
+    user = data.user;
+  } catch (error) {
+    console.error('Could not verify admin session:', error);
+    return null;
+  }
+
+  if (!user) return null;
+
+  try {
+    const { data, error } = await createServiceClient()
+      .from('app_config')
+      .select('admin_user_id')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (error) throw error;
+    return data?.admin_user_id === user.id ? user : null;
+  } catch (error) {
+    console.error('Could not verify configured admin:', error);
     return null;
   }
 }

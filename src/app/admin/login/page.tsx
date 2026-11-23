@@ -10,6 +10,8 @@ function AdminLoginContent() {
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') ?? '/admin';
+  const accessDenied = params.get('error') === 'access_denied';
+  const verificationFailed = params.get('error') === 'verification_failed';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -70,6 +72,12 @@ function AdminLoginContent() {
             Supabase is not configured. Set the required environment variables before signing in.
             See <b>.env.example</b>.
           </div>
+        )}
+        {accessDenied && (
+          <div className="err">This account is not authorized to access the admin dashboard.</div>
+        )}
+        {verificationFailed && (
+          <div className="err">Admin access could not be verified. Please try again later.</div>
         )}
         {error && <div className="err">{error}</div>}
 

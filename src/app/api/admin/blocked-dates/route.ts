@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createAuthClient } from '@/lib/supabase/server';
+import { createAuthClient, getAdminUser } from '@/lib/supabase/server';
 
 interface BlockedDateInput {
   date?: unknown;
@@ -14,20 +14,17 @@ function isValidISODate(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-async function getAuthenticatedClient() {
-  const supabase = await createAuthClient();
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+async function getAdminClient() {
+  const user = await getAdminUser();
+  if (!user) return null;
 
-  if (error || !user) return null;
+  const supabase = await createAuthClient();
   return supabase;
 }
 
 /** GET /api/admin/blocked-dates */
 export async function GET() {
-  const supabase = await getAuthenticatedClient();
+  const supabase = await getAdminClient();
   if (!supabase) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
@@ -47,7 +44,7 @@ export async function GET() {
 
 /** POST /api/admin/blocked-dates */
 export async function POST(request: Request) {
-  const supabase = await getAuthenticatedClient();
+  const supabase = await getAdminClient();
   if (!supabase) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
@@ -87,7 +84,7 @@ export async function POST(request: Request) {
 
 /** DELETE /api/admin/blocked-dates */
 export async function DELETE(request: Request) {
-  const supabase = await getAuthenticatedClient();
+  const supabase = await getAdminClient();
   if (!supabase) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 });
   }
