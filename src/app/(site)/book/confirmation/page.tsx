@@ -4,191 +4,125 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { formatCurrency, formatDateLong, formatTime } from '@/lib/booking';
-import { SERVICE_AREAS, findMajorService, findVariant } from '@/lib/catalogue';
 import '@/components/booking/booking.css';
 
-interface BookingStatus {
+interface BookingConfirmation {
   reference: string;
   status: string;
   appointmentDate: string;
   departureHour: number;
   committedHours: number;
   travelHours: number;
-  serviceHours: number;
   serviceAreaLabel: string;
   totalPrice: number;
-  reservationFee: number;
-  remainingBalance: number;
   haircutQuantity: number;
   haircutTypeNotes: string | null;
-  majorSelections: { serviceId: string; variantId: string; name: string; variantLabel: string; price: number; durationHours: number }[];
-  cancellationReason: string | null;
+  majorSelections: { name: string; variantLabel: string; price: number; durationHours: number }[];
   customerName: string;
-  customerEmail: string;
-  customerMobile: string;
-  createdAt: string;
-  paymentCheck: 'not_needed' | 'pending' | 'unavailable';
 }
 
 function ConfirmationContent() {
   const params = useSearchParams();
-  const ref = params.get('ref');
-  const status = params.get('status');
-  const [booking, setBooking] = useState<BookingStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const reference = params.get('ref');
+  const [booking, setBooking] = useState<BookingConfirmation | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!ref) {
+    if (!reference) {
       setError('No booking reference provided.');
-      setLoading(false);
       return;
     }
-    let cancelled = false;
-    let attempts = 0;
-    const poll = async () => {
-      attempts++;
-      try {
-        const r = await fetch(`/api/bookings/${encodeURIComponent(ref)}`);
-        const data = await r.json().catch(() => ({}));
-        if (cancelled) return;
-        if (!r.ok) {
-          setError(data.error || 'Booking not found.');
-          setLoading(false);
-          return;
-        }
+    fetch(`/api/bookings/${encodeURIComponent(reference)}`)
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'Booking not found.');
         setBooking(data);
-        setLoading(false);
-        // If still pending, keep polling for a bit (webhook may arrive shortly).
-        if (data.status === 'pending' && attempts < 12) {
-          setTimeout(poll, 5000);
-        }
-      } catch {
-        if (cancelled) return;
-        setError('Network error. Please refresh.');
-        setLoading(false);
-      }
-    };
-    poll();
-    return () => {
-      cancelled = true;
-    };
-  }, [ref]);
+      })
+      .catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not load booking.'));
+  }, [reference]);
 
-  if (loading) {
+  if (error) {
     return (
-      <div className="booking-result">
-        <p className="eyebrow" style={{ color: '#9e7831' }}>VERIFYING YOUR PAYMENT</p>
-        <h1 style={{ font: '500 34px "Playfair Display",serif', margin: '10px 0' }}>
-          Confirming your booking…
-        </h1>
-        <p style={{ color: '#7c6f60', fontSize: 13 }}>
-          Please wait while we confirm your payment with PayRex. This usually takes a few seconds.
-        </p>
-      </div>
-    );
-  }
-
-  if (error || !booking) {
-    return (
-      <div className="booking-result">
-        <p className="eyebrow" style={{ color: '#9e7831' }}>BOOKING STATUS</p>
-        <h1 style={{ font: '500 30px "Playfair Display",serif', margin: '10px 0' }}>
-          {error || 'Booking not found.'}
-        </h1>
-        <p style={{ color: '#7c6f60', fontSize: 13 }}>
-          If you completed payment, your booking is still being confirmed. You may check again
-          shortly or contact JESS with your reference number.
-        </p>
-        <Link href="/book" className="btn btn-primary" style={{ marginTop: 20, display: 'inline-flex' }}>
+      <div className="booking-result booking-result-message">
+        <span className="result-mark result-mark-error" aria-hidden="true">!</span>
+        <p className="result-eyebrow">BOOKING STATUS</p>
+        <h1>{error}</h1>
+        <Link href="/book" className="btn btn-primary result-action">
           Book again
         </Link>
       </div>
     );
   }
 
-  const isPaid = booking.status === 'paid';
-  const isPending = booking.status === 'pending';
-  const isCancelled = booking.status === 'cancelled';
-  const isCompleted = booking.status === 'completed';
+  if (!booking) {
+    return <div className="booking-result booking-result-message"><p className="result-eyebrow">BOOKING STATUS</p><h1>Loading your appointment…</h1></div>;
+  }
 
   const arrivalMin = booking.departureHour * 60 + Math.round(booking.travelHours * 60);
   const completionMin = booking.departureHour * 60 + booking.committedHours * 60;
+  const isCancelled = booking.status === 'cancelled';
+  const isCompleted = booking.status === 'completed';
 
   return (
     <div className="booking-result">
-      <p className="eyebrow" style={{ color: '#9e7831' }}>BOOKING {status === 'cancelled' ? 'CANCELLED' : 'CONFIRMATION'}</p>
-      <div className="ref">{booking.reference}</div>
-
-      <span className={`status-badge status-${booking.status}`}>
-        {booking.status === 'paid' && 'Payment confirmed'}
-        {booking.status === 'pending' && 'Awaiting payment'}
-        {booking.status === 'completed' && 'Appointment completed'}
-        {booking.status === 'cancelled' && 'Booking cancelled'}
-      </span>
-
-      <p style={{ color: '#5b5047', fontSize: 13, lineHeight: 1.7, margin: '20px 0 0' }}>
-        {isPaid &&
-          'Thank you! Your reservation fee has been received. Your appointment is confirmed. JESS will arrive at your address around the estimated arrival time.'}
-        {isPending &&
-          (booking.paymentCheck === 'unavailable'
-            ? 'We could not check your payment with PayRex just now. Your booking is still awaiting confirmation. Please check the status again shortly.'
-            : 'Your booking is awaiting payment confirmation from PayRex. This page checks again automatically for about a minute.')}
-        {isCompleted && 'Your appointment has been marked as completed. Thank you for choosing JESS Salon at Home!'}
-        {isCancelled &&
-          `This booking was cancelled${
-            booking.cancellationReason === 'payment_timeout'
-              ? ' because the reservation fee was not paid within the hold period.'
-              : booking.cancellationReason === 'admin_cancellation'
-              ? ' by JESS. Please contact us if you have questions.'
-              : '.'
-          }`}
+      <div className={`result-mark${isCancelled ? ' result-mark-cancelled' : isCompleted ? ' result-mark-completed' : ''}`} aria-hidden="true">
+        {isCancelled ? '×' : isCompleted ? '✓' : '✓'}
+      </div>
+      <p className="result-eyebrow">{isCancelled ? 'BOOKING UPDATE' : 'BOOKING CONFIRMED'}</p>
+      <h1>
+        {isCancelled
+          ? 'This appointment was cancelled'
+          : isCompleted
+            ? 'Appointment completed'
+            : 'Your appointment is booked'}
+      </h1>
+      <div className="result-reference">Booking reference <strong>{booking.reference}</strong></div>
+      <p className="result-intro">
+        {isCancelled
+          ? 'This booking is no longer active. Please contact Jess if you have any questions.'
+          : isCompleted
+            ? 'Thank you for choosing JESS Salon at Home.'
+            : `Thank you, ${booking.customerName}. Jess will be in contact with you after reviewing your appointment details.`}
       </p>
 
       <div className="result-detail">
+        <div className="result-card-heading">
+          <div>
+            <span className="result-card-kicker">APPOINTMENT DETAILS</span>
+            <h2>Your visit</h2>
+          </div>
+          <span className={`result-status${isCancelled ? ' is-cancelled' : isCompleted ? ' is-completed' : ''}`}>
+            {isCancelled ? 'Cancelled' : isCompleted ? 'Completed' : 'New booking'}
+          </span>
+        </div>
         <div className="ac-grid">
-          <div className="row"><span className="k">Customer</span><span className="v">{booking.customerName}</span></div>
-          <div className="row"><span className="k">Email</span><span className="v">{booking.customerEmail}</span></div>
-          <div className="row"><span className="k">Mobile</span><span className="v">{booking.customerMobile}</span></div>
           <div className="row"><span className="k">Service area</span><span className="v">{booking.serviceAreaLabel}</span></div>
           <div className="row"><span className="k">Date</span><span className="v">{formatDateLong(booking.appointmentDate)}</span></div>
           <div className="row"><span className="k">Departure</span><span className="v">{formatTime(booking.departureHour * 60)}</span></div>
-          <div className="row"><span className="k">Est. arrival</span><span className="v">{formatTime(arrivalMin)}</span></div>
-          <div className="row"><span className="k">Est. completion</span><span className="v">{formatTime(completionMin)}</span></div>
+          <div className="row"><span className="k">Estimated arrival</span><span className="v">{formatTime(arrivalMin)}</span></div>
+          <div className="row"><span className="k">Estimated completion</span><span className="v">{formatTime(completionMin)}</span></div>
         </div>
 
         <div className="ac-services">
-          <h6>Selected services</h6>
+          <h3>Selected services</h3>
           {booking.haircutQuantity > 0 && (
-            <div className="svc">
-              <b>{booking.haircutQuantity} haircut(s)</b>
-              {booking.haircutTypeNotes && <small> · {booking.haircutTypeNotes}</small>}
-            </div>
+            <div className="svc"><b>{booking.haircutQuantity} haircut(s)</b>{booking.haircutTypeNotes && <small> · {booking.haircutTypeNotes}</small>}</div>
           )}
-          {booking.majorSelections.map((m, i) => (
-            <div className="svc" key={i}>
-              <b>{m.name}</b>
-              <small> · {m.variantLabel} · {formatCurrency(m.price)} · {m.durationHours}h</small>
+          {booking.majorSelections.map((service, index) => (
+            <div className="svc" key={index}>
+              <b>{service.name}</b>
+              <small> · {service.variantLabel} · {formatCurrency(service.price)} · {service.durationHours}h</small>
             </div>
           ))}
         </div>
 
-        <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-          <div className="row"><span className="k">Total service price</span><span className="v">{formatCurrency(booking.totalPrice)}</span></div>
-          <div className="row"><span className="k">Reservation fee paid</span><span className="v">{isPaid ? formatCurrency(booking.reservationFee) : '—'}</span></div>
-          <div className="row"><span className="k">Remaining balance (cash)</span><span className="v">{formatCurrency(booking.remainingBalance)}</span></div>
+        <div className="result-total">
+          <span>Total service price</span>
+          <strong>{formatCurrency(booking.totalPrice)}</strong>
         </div>
       </div>
 
-      {isPending && (
-        <p className="slot-note" style={{ marginTop: 18 }}>
-          <button className="btn btn-ghost" onClick={() => window.location.reload()}>
-            Check payment status
-          </button>
-        </p>
-      )}
-
-      <div style={{ marginTop: 24, display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' }}>
+      <div className="result-actions">
         <Link href="/" className="btn btn-ghost">Back to home</Link>
         <Link href="/services" className="btn btn-ghost">View services</Link>
       </div>

@@ -9,7 +9,7 @@ import type { AdminDashboardStats, DashboardPeriod } from '@/lib/admin-dashboard
 import { BlockedDates } from '@/components/admin/blocked-dates';
 import '@/components/booking/booking.css';
 
-type TabStatus = 'pending' | 'paid' | 'completed';
+type TabStatus = 'new' | 'cancelled' | 'completed';
 
 interface MajorSel {
   serviceId: string;
@@ -35,17 +35,11 @@ interface Booking {
   haircut_type_notes: string | null;
   major_selections: MajorSel[];
   total_price: number;
-  reservation_fee: number;
-  remaining_balance: number;
   appointment_date: string;
   departure_hour: number;
   committed_hours: number;
   travel_hours: number;
   service_hours: number;
-  checkout_session_id: string | null;
-  payment_reference: string | null;
-  payment_verified_at: string | null;
-  lock_expires_at: string | null;
   created_at: string;
   cancelled_at: string | null;
   completed_at: string | null;
@@ -54,7 +48,7 @@ interface Booking {
 export default function AdminDashboard() {
   const router = useRouter();
   const [section, setSection] = useState<'bookings' | 'revenue' | 'blocked-dates'>('bookings');
-  const [tab, setTab] = useState<TabStatus>('paid');
+  const [tab, setTab] = useState<TabStatus>('new');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
@@ -65,8 +59,7 @@ export default function AdminDashboard() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   useEffect(() => {
-    // Default tab is always Paid.
-    setTab('paid');
+    setTab('new');
   }, []);
 
   useEffect(() => {
@@ -106,15 +99,15 @@ export default function AdminDashboard() {
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      fetch('/api/admin/bookings?status=pending').then((r) => r.json()),
-      fetch('/api/admin/bookings?status=paid').then((r) => r.json()),
+      fetch('/api/admin/bookings?status=new').then((r) => r.json()),
+      fetch('/api/admin/bookings?status=cancelled').then((r) => r.json()),
       fetch('/api/admin/bookings?status=completed').then((r) => r.json()),
     ])
-      .then(([p, paid, done]) => {
+      .then(([fresh, cancelledBookings, done]) => {
         if (cancelled) return;
         setCounts({
-          pending: p.bookings?.length ?? 0,
-          paid: paid.bookings?.length ?? 0,
+          new: fresh.bookings?.length ?? 0,
+          cancelled: cancelledBookings.bookings?.length ?? 0,
           completed: done.bookings?.length ?? 0,
         });
       })
@@ -193,7 +186,7 @@ export default function AdminDashboard() {
         </h1>
         <p className="admin-page-intro">
           {section === 'bookings'
-            ? 'Manage your appointments. Default view shows Paid upcoming appointments.'
+            ? 'Manage your appointments. Default view shows new bookings.'
             : section === 'revenue'
               ? 'A clear view of bookings and full service earnings.'
               : 'Choose days when customers cannot make new bookings.'}
@@ -235,23 +228,16 @@ export default function AdminDashboard() {
             {error && !configError && <div className="admin-config-err">{error}</div>}
 
             <div className="admin-tabs">
-              <button className={`admin-tab ${tab === 'pending' ? 'active' : ''}`} onClick={() => setTab('pending')}>
-                Pending {counts.pending !== undefined && <span className="count">{counts.pending}</span>}
+              <button className={`admin-tab ${tab === 'new' ? 'active' : ''}`} onClick={() => setTab('new')}>
+                New {counts.new !== undefined && <span className="count">{counts.new}</span>}
               </button>
-              <button className={`admin-tab ${tab === 'paid' ? 'active' : ''}`} onClick={() => setTab('paid')}>
-                Paid {counts.paid !== undefined && <span className="count">{counts.paid}</span>}
+              <button className={`admin-tab ${tab === 'cancelled' ? 'active' : ''}`} onClick={() => setTab('cancelled')}>
+                Cancelled {counts.cancelled !== undefined && <span className="count">{counts.cancelled}</span>}
               </button>
               <button className={`admin-tab ${tab === 'completed' ? 'active' : ''}`} onClick={() => setTab('completed')}>
                 Completed {counts.completed !== undefined && <span className="count">{counts.completed}</span>}
               </button>
             </div>
-
-            {tab === 'pending' && (
-              <p className="slot-note" style={{ marginBottom: 16 }}>
-                Bookings awaiting payment verification. JESS cannot manually mark these as Paid —
-                payment is confirmed only through PayRex.
-              </p>
-            )}
 
             {loading ? (
               <div className="admin-loading">Loading bookings…</div>
@@ -381,7 +367,7 @@ function RevenueDashboard() {
             <article className="revenue-metric revenue-metric-primary">
               <div className="revenue-metric-label"><Coins size={16} aria-hidden="true" /> Full-service revenue</div>
               <strong>{formatCurrency(stats.revenue)}</strong>
-              <p>Full service fees for completed appointments</p>
+              <p>Service prices for completed appointments</p>
             </article>
             <article className="revenue-metric">
               <div className="revenue-metric-label"><ClipboardList size={16} aria-hidden="true" /> Bookings</div>
@@ -437,10 +423,10 @@ function RevenueDashboard() {
                   <p>Appointments in this period</p>
                 </div>
               </div>
-              <div className="revenue-status-row"><span><i className="status-dot pending" /> Pending</span><strong>{stats.pendingCount}</strong></div>
-              <div className="revenue-status-row"><span><i className="status-dot paid" /> Paid</span><strong>{stats.paidCount}</strong></div>
+              <div className="revenue-status-row"><span><i className="status-dot new" /> New</span><strong>{stats.newCount}</strong></div>
+              <div className="revenue-status-row"><span><i className="status-dot cancelled" /> Cancelled</span><strong>{stats.cancelledCount}</strong></div>
               <div className="revenue-status-row"><span><i className="status-dot completed" /> Completed</span><strong>{stats.completedCount}</strong></div>
-              <p className="revenue-note">Revenue excludes pending payments and cancelled bookings. Full service fees are counted when an appointment is completed.</p>
+              <p className="revenue-note">Revenue counts completed appointments only.</p>
             </section>
           </div>
         </>
@@ -500,21 +486,7 @@ function BookingCard({
           <span className="v" style={{ textAlign: 'right' }}>{b.service_address}</span>
         </div>
         <div className="row"><span className="k">Total price</span><span className="v">{formatCurrency(b.total_price)}</span></div>
-        <div className="row">
-          <span className="k">
-            {b.status === 'pending'
-              ? 'Reservation fee (awaiting payment)'
-              : b.status === 'cancelled'
-                ? 'Reservation fee'
-                : 'Reservation paid'}
-          </span>
-          <span className="v">{formatCurrency(b.reservation_fee)}</span>
-        </div>
-        <div className="row"><span className="k">Cash balance</span><span className="v">{formatCurrency(b.remaining_balance)}</span></div>
         <div className="row"><span className="k">Reserved block</span><span className="v">{b.committed_hours}h ({b.service_hours}h svc + {b.travel_hours}h travel)</span></div>
-        {b.payment_reference && (
-          <div className="row"><span className="k">Payment ref</span><span className="v" style={{ fontSize: 10 }}>{b.payment_reference}</span></div>
-        )}
         {b.cancellation_reason && (
           <div className="row"><span className="k">Cancelled</span><span className="v" style={{ fontSize: 11 }}>{b.cancellation_reason}</span></div>
         )}
@@ -536,18 +508,11 @@ function BookingCard({
         ))}
       </div>
 
-      {tab === 'paid' && (
+      {tab === 'new' && (
         <div className="ac-actions">
           <button className="btn btn-success" onClick={onComplete} disabled={actionLoading}>
             Mark completed
           </button>
-          <button className="btn btn-danger" onClick={onCancel} disabled={actionLoading}>
-            Cancel booking
-          </button>
-        </div>
-      )}
-      {tab === 'pending' && (
-        <div className="ac-actions">
           <button className="btn btn-danger" onClick={onCancel} disabled={actionLoading}>
             Cancel booking
           </button>
@@ -579,7 +544,6 @@ function ConfirmDialog({
         <p>
           You are about to cancel <b>{booking.reference}</b> for {booking.customer_name}. This
           releases the reserved time slot. The booking record is kept for history.
-          {booking.status === 'paid' && ' The reservation fee is non-refundable.'}
         </p>
         <textarea
           placeholder="Optional note (visible to you only)"

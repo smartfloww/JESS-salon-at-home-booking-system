@@ -11,7 +11,7 @@
  * Booking combination rules (see booking-rules.ts):
  *   - A "haircut" unit = one person getting any haircut from the Haircuts category.
  *   - A "major service" = any fixed-price service outside the Haircuts category.
- *   - Consultation-priced services remain listed but are not offered in online checkout.
+ *   - Consultation-priced services remain listed but are not offered in online booking.
  *
  * Pricing notes (from existing site):
  *   - Haircuts: first person ₱999, each additional person +₱500. Duration 1 hr per person.
@@ -39,7 +39,7 @@ export interface Service {
   variants: ServiceVariant[];
   /** Optional note shown under the price (e.g. consultation required). */
   note?: string;
-  /** Services without a confirmed price are listed but not offered in online checkout. */
+  /** Services without a confirmed price are listed but not offered in online booking. */
   bookable?: boolean;
   priceRange?: [number, number];
 }
@@ -73,16 +73,6 @@ export const WORKING_END_HOUR = 18; // 6:00 PM
 export const DAILY_WORKING_HOURS = WORKING_END_HOUR - WORKING_START_HOUR; // 10
 /** Departure times are offered on fixed one-hour intervals. */
 export const DEPARTURE_INTERVAL_HOURS = 1;
-/** Temporary slot lock duration while a customer pays. */
-export const SLOT_LOCK_MINUTES = 10;
-
-/* ------------------------------------------------------------------ */
-/* Reservation fees                                                    */
-/* ------------------------------------------------------------------ */
-
-export const RESERVATION_FEE_HAIRCUT = 500; // per haircut / person
-export const RESERVATION_FEE_MAJOR = 1500; // per major service / person
-
 /* ------------------------------------------------------------------ */
 /* Haircut types (display + optional booking note)                     */
 /* ------------------------------------------------------------------ */
@@ -166,11 +156,12 @@ export const MAJOR_SERVICES: Service[] = [
     variants: [{ id: 'standard', label: 'Standard', price: 1500, durationHours: 1 }],
   },
   {
-    id: 'hair-blending',
-    name: 'Hair Blending',
+    id: 'hair-system',
+    name: 'Hair System',
     type: 'major',
-    category: 'Toupee Haircut & Hairstyling',
-    variants: [{ id: 'standard', label: 'Standard', price: 1000, durationHours: 1 }],
+    category: 'Hair System',
+    description: 'Includes haircut & shave, hair styling, hair blending, and installation for toupee.',
+    variants: [{ id: 'standard', label: 'Standard', price: 1500, durationHours: 1 }],
   },
 
   // ---- Hair Coloring ----
@@ -238,7 +229,7 @@ export const MAJOR_SERVICES: Service[] = [
     variants: [{ id: 'consultation', label: 'Price confirmed at visit', price: 0, durationHours: 7 }],
     bookable: false,
     priceRange: [2500, 7000],
-    note: 'A ₱1,500 reservation fee applies. Final pricing will be confirmed during an in-person consultation after assessing your hair. Complicated corrections may require a separate consultation.',
+    note: 'Final pricing will be confirmed during an in-person consultation after assessing your hair. Complicated corrections may require a separate consultation.',
   },
 
   // ---- Hair Treatments ----
@@ -293,11 +284,146 @@ export const MAJOR_SERVICES: Service[] = [
       ['Super Long', 7000, 6],
     ]),
   },
+
+  // ---- Hair Straightening ----
+  {
+    id: 'rebond-absolute-permanent-straightening',
+    name: 'Rebond (Absolute Permanent Straightening)',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 2500, 4],
+      ['Short Hair', 2800, 4],
+      ['Medium Hair', 3100, 4],
+      ['Long Hair', 3500, 5],
+      ['Extra Long Hair', 4000, 6],
+      ['Super Long Hair', 5000, 6],
+    ]),
+  },
+  {
+    id: 'rebond-with-brazilian-treatment',
+    name: 'Rebond with Brazilian Treatment',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 3500, 4],
+      ['Short Hair', 3800, 4],
+      ['Medium Hair', 4100, 5],
+      ['Long Hair', 4500, 6],
+      ['Extra Long Hair', 5000, 7],
+      ['Super Long Hair', 6000, 7],
+    ]),
+  },
+  {
+    id: 'rebond-hair-color-brazilian-treatment',
+    name: 'Rebond + Hair Color + Brazilian Treatment',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 5000, 6],
+      ['Short Hair', 5800, 7],
+      ['Medium Hair', 6600, 7],
+      ['Long Hair', 7500, 7],
+      ['Extra Long Hair', 8500, 7],
+      ['Super Long Hair', 10000, 7],
+    ]),
+  },
+  {
+    id: 'rebond-kinky-hair-brazilian-treatment',
+    name: 'Rebond for Kinky Hair with Brazilian Treatment',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 5000, 5],
+      ['Short Hair', 6000, 6],
+      ['Medium Hair', 7000, 7],
+      ['Long Hair', 8000, 10],
+      ['Extra Long Hair', 9000, 10],
+      ['Super Long Hair', 10000, 10],
+    ]),
+  },
+  {
+    id: 'semi-rebond-volume-rebond',
+    name: 'Semi-Rebond (Volume Rebond)',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 1500, 3],
+      ['Short Hair', 2000, 3],
+      ['Medium Hair', 2500, 3],
+      ['Long Hair', 3500, 4],
+      ['Extra Long Hair', 4000, 4],
+      ['Super Long Hair', 4500, 4],
+    ]),
+  },
+  {
+    id: 'semi-rebond-deep-treatment',
+    name: 'Semi-Rebond + Deep Treatment',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 2500, 4],
+      ['Short Hair', 3000, 4],
+      ['Medium Hair', 3500, 4],
+      ['Long Hair', 4500, 5],
+      ['Extra Long Hair', 5000, 5],
+      ['Super Long Hair', 5500, 5],
+    ]),
+  },
+  {
+    id: 'semi-rebond-color-brazilian-treatment',
+    name: 'Semi-Rebond + Hair Color + Brazilian Treatment',
+    type: 'major',
+    category: 'Hair Straightening',
+    variants: lengthVariants([
+      ['Root Regrowth', 4000, 5],
+      ['Short Hair', 5000, 5],
+      ['Medium Hair', 6000, 6],
+      ['Long Hair', 7500, 6],
+      ['Extra Long Hair', 8500, 7],
+      ['Super Long Hair', 9500, 7],
+    ]),
+  },
+
+  // ---- Hair Perming ----
+  {
+    id: 'hair-perming',
+    name: 'Hair Perming',
+    type: 'major',
+    category: 'Hair Perming',
+    variants: lengthVariants([
+      ['Root Regrowth', 2000, 4],
+      ['Short Hair', 2500, 4],
+      ['Medium Hair', 3000, 4],
+      ['Long Hair', 3500, 4],
+      ['Extra Long Hair', 4000, 4],
+      ['Super Long Hair', 5000, 4],
+    ]),
+  },
+
+  // ---- Massage ----
+  {
+    id: 'full-body-massage',
+    name: 'Full Body Massage',
+    type: 'major',
+    category: 'Massage',
+    variants: [{ id: 'one-hour', label: '1 hour', price: 1500, durationHours: 1 }],
+    note: 'One-hour session: a 30-minute Swedish or back massage, 20 minutes of reflexology or hand and foot massage, and a 10-minute head massage.',
+  },
+  {
+    id: 'modern-ventosa',
+    name: 'Modern Ventosa',
+    type: 'major',
+    category: 'Massage',
+    variants: [{ id: 'one-hour', label: '1 hour', price: 1500, durationHours: 1 }],
+    note: 'One-hour glass cupping therapy combined with back massage.',
+  },
 ];
 
 /** Category display order for the Services page (mirrors the existing site). */
-export const MAJOR_CATEGORIES: { title: string; services: string[] }[] = [
-  { title: 'Toupee Haircut & Hairstyling', services: ['Haircut and Hairstyling for Toupee Hair', 'Hair Blending'] },
+export const MAJOR_CATEGORIES: { title: string; services: string[]; note?: string }[] = [
+  { title: 'Toupee Haircut & Hairstyling', services: ['Haircut and Hairstyling for Toupee Hair'] },
+  { title: 'Hair System', services: ['Hair System'] },
   {
     title: 'Hair Coloring',
     services: [
@@ -312,6 +438,21 @@ export const MAJOR_CATEGORIES: { title: string; services: string[] }[] = [
     title: 'Hair Treatments',
     services: ['Hot Oil Treatment', 'Hair Mask Treatment', 'Brazilian / Botox / Keratin', 'Collagen Treatment'],
   },
+  {
+    title: 'Hair Straightening',
+    services: [
+      'Rebond (Absolute Permanent Straightening)',
+      'Rebond with Brazilian Treatment',
+      'Rebond + Hair Color + Brazilian Treatment',
+      'Rebond for Kinky Hair with Brazilian Treatment',
+      'Semi-Rebond (Volume Rebond)',
+      'Semi-Rebond + Deep Treatment',
+      'Semi-Rebond + Hair Color + Brazilian Treatment',
+    ],
+    note: 'Processing time and ironing temperature vary depending on hair condition.',
+  },
+  { title: 'Hair Perming', services: ['Hair Perming'] },
+  { title: 'Massage', services: ['Full Body Massage', 'Modern Ventosa'] },
 ];
 
 /** Online-bookable categories omit consultation-priced services. */

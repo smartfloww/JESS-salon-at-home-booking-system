@@ -129,7 +129,7 @@
 .summary-empty{font-size:12px;color:#a99e8e;padding:14px 0;text-align:center}
 
 .book-actions{display:flex;justify-content:space-between;gap:12px;margin-top:26px}
-.btn{min-height:48px;padding:0 22px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;cursor:pointer;border:0;font-family:inherit;transition:all .15s}
+.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;padding:0 22px;font-size:11px;line-height:1.2;letter-spacing:.07em;text-align:center;text-decoration:none;text-transform:uppercase;cursor:pointer;border:0;font-family:inherit;transition:all .15s}
 .btn-primary{background:var(--gold);color:var(--onyx)}
 .btn-primary:hover:not(:disabled){background:#e2c77f}
 .btn-primary:disabled{opacity:.45;cursor:not-allowed}
@@ -137,17 +137,42 @@
 .btn-ghost:hover:not(:disabled){background:#eee6db}
 .btn-ghost:disabled{opacity:.4;cursor:not-allowed}
 
-.booking-result{max-width:680px;margin:0 auto;padding:80px 22px 100px;text-align:center}
-.booking-result .ref{font:500 30px 'Playfair Display',serif;color:var(--onyx);margin:10px 0}
+.booking-result{max-width:760px;margin:0 auto;padding:64px 22px 90px;text-align:center}
+.booking-result h1{font:500 36px/1.2 'Playfair Display',serif;color:var(--onyx);margin:10px 0 0}
+.booking-result-message{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.result-mark{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 18px;border:1px solid #d8c18b;border-radius:50%;background:#fbf5e8;color:#8a6d1f;font:500 28px/1 'Playfair Display',serif}
+.result-mark-cancelled,.result-mark-error{border-color:#e5c7bd;background:#f8eeea;color:#8a4936}
+.result-mark-completed{border-color:#c8d8c3;background:#eef4eb;color:#46653e}
+.result-eyebrow{margin:0;color:#9e7831;font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.result-reference{display:inline-flex;align-items:center;gap:8px;margin-top:13px;padding:7px 11px;background:#f0e9dc;color:#786c5b;font-size:10px;letter-spacing:.04em}
+.result-reference strong{color:var(--onyx);font-size:11px;letter-spacing:.08em}
+.result-intro{max-width:540px;margin:16px auto 0;color:#6f655a;font-size:13px;line-height:1.75}
 .status-badge{display:inline-block;padding:8px 18px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600}
-.status-pending{background:#fdf3d8;color:#8a6d1f}
-.status-paid{background:#e3f0e1;color:#2f6b2a}
+.status-new{background:#fdf3d8;color:#8a6d1f}
 .status-completed{background:#e0eaf5;color:#2a4f7a}
 .status-cancelled{background:#f4e3df;color:#7a3b22}
-.result-detail{background:#f4efe8;border:1px solid var(--line);padding:24px;text-align:left;margin-top:24px}
+.result-detail{background:#fffaf3;border:1px solid var(--line);padding:26px 28px;text-align:left;margin-top:30px;box-shadow:0 10px 28px rgba(44,35,24,.045)}
+.result-card-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.result-card-kicker{color:#9e7831;font-size:9px;font-weight:700;letter-spacing:.15em}
+.result-card-heading h2{margin:5px 0 0;color:var(--onyx);font:500 23px/1.2 'Playfair Display',serif}
+.result-status{flex:none;padding:7px 10px;background:#f4ead0;color:#80621c;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.result-status.is-cancelled{background:#f4e3df;color:#7a3b22}
+.result-status.is-completed{background:#e5eee1;color:#46653e}
+.result-detail .ac-grid{margin-top:14px;gap:4px 30px}
+.result-detail .ac-grid .row{min-width:0;gap:12px;padding:9px 0}
+.result-detail .ac-grid .row .k{flex:0 0 auto}
+.result-detail .ac-grid .row .v{min-width:0;overflow-wrap:anywhere}
 .result-detail .summary-line{border-bottom:1px solid var(--line)}
 .result-detail .summary-line .k{color:#6f655a}
 .result-detail .summary-line .v{color:#191817;font-weight:600}
+.result-detail .ac-services{margin-top:16px;padding-top:16px}
+.result-detail .ac-services h3{font:500 16px 'Playfair Display',serif;color:var(--onyx);margin:0 0 8px}
+.result-detail .ac-services .svc{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px;font-size:12px;padding:6px 0}
+.result-detail .ac-services .svc small{font-size:11px;line-height:1.5}
+.result-total{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line);color:#6f655a;font-size:12px}
+.result-total strong{color:var(--onyx);font:500 22px 'Playfair Display',serif;white-space:nowrap}
+.result-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px}
+.result-actions .btn,.result-action{min-width:164px}
 
 /* ---------- Admin dashboard ---------- */
 .admin-root{min-height:100vh;background:#f6f0e7;display:flex;flex-direction:column}
@@ -258,8 +283,8 @@
 .revenue-status-row>span{display:flex;align-items:center;gap:9px;color:#6f655a}
 .revenue-status-row strong{color:#191817;font-size:14px}
 .status-dot{width:8px;height:8px;border-radius:50%;background:#c9a464}
-.status-dot.pending{background:#be8b44}
-.status-dot.paid{background:#52734a}
+.status-dot.new{background:#be8b44}
+.status-dot.cancelled{background:#a45a45}
 .status-dot.completed{background:#6688a0}
 .revenue-note{color:#8a7e70;font-size:10px;line-height:1.6;margin:16px 0 0}
 .revenue-chart-empty+.revenue-note{margin-top:0}
@@ -272,6 +297,17 @@
 .confirm-dialog .actions{display:flex;gap:10px;justify-content:flex-end}
 
 @media(max-width:650px){
+  .booking-result{padding:46px 16px 64px}
+  .booking-result h1{font-size:29px}
+  .result-intro{font-size:12px}
+  .result-detail{padding:20px 17px;margin-top:24px}
+  .result-card-heading h2{font-size:21px}
+  .result-detail .ac-grid{gap:0;margin-top:10px}
+  .result-detail .ac-grid .row{align-items:flex-start}
+  .result-detail .ac-grid .row .v{max-width:58%;}
+  .result-total strong{font-size:20px}
+  .result-actions{display:grid;grid-template-columns:1fr;width:100%;gap:9px}
+  .result-actions .btn{width:100%;}
   .book-wrap{padding:40px 16px 80px;gap:30px}
   .book-card{padding:22px 18px}
   .summary{position:static}

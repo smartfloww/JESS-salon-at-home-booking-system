@@ -99,6 +99,15 @@ function MajorServiceInfo({ serviceName }: { serviceName: string }) {
     );
   }
 
+  if (service.description) {
+    return (
+      <div className="service-price-detail">
+        <span>{formatCurrency(service.variants[0].price)} · {service.variants[0].durationHours} hr</span>
+        <small>{service.description}</small>
+      </div>
+    );
+  }
+
   // Single-variant service → show inline price/duration.
   if (service.variants.length === 1) {
     const v = service.variants[0];
@@ -125,6 +134,7 @@ function MajorServiceInfo({ serviceName }: { serviceName: string }) {
 interface CategoryView {
   title: string;
   groups: { heading: string; services: string[] }[];
+  note?: string;
   isHaircuts?: boolean;
   promos?: typeof HAIRCUT_PROMOS;
 }
@@ -139,6 +149,7 @@ const categories: CategoryView[] = [
   ...MAJOR_CATEGORIES.map((c) => ({
     title: c.title,
     groups: [{ heading: 'Services', services: c.services }],
+    note: c.note,
   })),
 ];
 
@@ -232,6 +243,7 @@ function ServiceCategory({ category }: { category: CategoryView }) {
               <HaircutPriceList />
             </div>
           )}
+          {category.note && <p className="service-category-note">{category.note}</p>}
         </div>
       </div>
     </article>
@@ -252,6 +264,13 @@ export function ServicesContent() {
           <p>
             Select a category below to explore the full list of services and pricing information.
           </p>
+          <aside className="service-pricing-note" aria-label="Hair thickness pricing notice">
+            <strong>Pricing note</strong>
+            <p>
+              Extra charges may apply for unusually thick or dense hair; final pricing is confirmed
+              after assessment.
+            </p>
+          </aside>
         </div>
         <div className="service-list">
           {categories.map((category) => (

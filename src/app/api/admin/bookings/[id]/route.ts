@@ -10,11 +10,8 @@ import { isSupabaseConfigured } from '@/lib/env';
  * Requires an authenticated admin session (enforced inside the
  * booking-server functions).
  *
- *  - complete: marks a Paid booking as Completed (does NOT release the block).
- *  - cancel:   cancels a Paid/Pending booking as admin_cancellation (releases slot).
- *
- * JESS cannot manually mark an unpaid booking as Paid — there is no
- * "pay" action here.
+ *  - complete: marks a New booking as Completed.
+ *  - cancel:   cancels a New booking and releases its slot.
  */
 export async function PATCH(
   request: Request,
@@ -39,7 +36,7 @@ export async function PATCH(
 
   try {
     if (action === 'complete') {
-      const booking = await completeBooking(id, body.note);
+      const booking = await completeBooking(id);
       return NextResponse.json({ booking });
     } else {
       const booking = await cancelBooking(id, body.note);

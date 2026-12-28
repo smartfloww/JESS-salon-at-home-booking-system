@@ -77,12 +77,13 @@ test('catalogue matches the approved service names and booking availability', ()
   ]);
   assert.deepEqual(MAJOR_CATEGORIES.map((category) => category.title), [
     'Toupee Haircut & Hairstyling',
+    'Hair System',
     'Hair Coloring',
     'Hair Treatments',
   ]);
   assert.deepEqual(MAJOR_CATEGORIES.flatMap((category) => category.services), [
     'Haircut and Hairstyling for Toupee Hair',
-    'Hair Blending',
+    'Hair System',
     'Basic Hair Color',
     'Fashion Hair Color w/Treatment',
     'Highlights w/ Toner',
@@ -95,7 +96,7 @@ test('catalogue matches the approved service names and booking availability', ()
   ]);
   assert.deepEqual(BOOKABLE_MAJOR_CATEGORIES.flatMap((category) => category.services), [
     'Haircut and Hairstyling for Toupee Hair',
-    'Hair Blending',
+    'Hair System',
     'Basic Hair Color',
     'Fashion Hair Color w/Treatment',
     'Highlights w/ Toner',
@@ -105,6 +106,10 @@ test('catalogue matches the approved service names and booking availability', ()
     'Collagen Treatment',
   ]);
   assert.equal(BOOKABLE_MAJOR_SERVICES.length, 9);
+  const hairSystem = findBookableMajorService('hair-system');
+  assert.ok(hairSystem);
+  assert.deepEqual(hairSystem.variants[0], { id: 'standard', label: 'Standard', price: 1500, durationHours: 1 });
+  assert.match(hairSystem.description ?? '', /haircut & shave, hair styling, hair blending, and installation for toupee/i);
   assert.equal(findBookableMajorService('hair-color-correction'), undefined);
   assert.equal(findBookableMajorService('brazilian-botox-keratin'), undefined);
   assert.ok(findMajorService('hair-color-correction'));
@@ -208,23 +213,19 @@ test('pricing: haircut total uses first-person + additional model', () => {
   assert.equal(haircutTotal(0), 0);
 });
 
-test('pricing: haircuts reserve 500 per person', () => {
+test('pricing: haircut bookings keep the full service price', () => {
   const s = sel(3, []); // 3 haircuts
   const p = calculatePricing(s);
-  assert.equal(p.reservationFee, 1500); // 3 * 500
   assert.equal(p.totalPrice, 1999);
-  assert.equal(p.remainingBalance, 1999 - 1500);
 });
 
-test('pricing: major services below 1500 reserve 500 each', () => {
+test('pricing: major service totals are the amount due at the appointment', () => {
   const s = sel(0, [
-    ['hair-blending', 'standard'],
-    ['hair-blending', 'standard'],
+    ['hair-system', 'standard'],
+    ['hair-system', 'standard'],
   ]);
   const p = calculatePricing(s);
-  assert.equal(p.majorTotal, 2000);
-  assert.equal(p.reservationFee, 1000);
-  assert.equal(p.remainingBalance, 1000);
+  assert.equal(p.majorTotal, 3000);
 });
 
 test('pricing: 1 haircut + 1 major service', () => {
@@ -239,15 +240,13 @@ test('pricing: 1 haircut + 1 major service', () => {
   assert.equal(p.haircutTotal, 999);
   assert.equal(p.majorTotal, 2500);
   assert.equal(p.totalPrice, 3499);
-  assert.equal(p.reservationFee, 500 + 1500); // 2000
-  assert.equal(p.remainingBalance, 3499 - 2000);
 });
 
 test('pricing: 2 major services alone', () => {
   const a = findMajorService('basic-hair-color')!;
   const av = findVariant(a, 'medium')!; // 2500, 3h
-  const b = findMajorService('hair-blending')!;
-  const bv = findVariant(b, 'standard')!; // 1000, 1h
+  const b = findMajorService('hair-system')!;
+  const bv = findVariant(b, 'standard')!; // 1500, 1h
   const s: BookingSelection = {
     haircutQuantity: 0,
     majorSelections: [
@@ -257,13 +256,11 @@ test('pricing: 2 major services alone', () => {
     serviceAreaId: 'cavite',
   };
   const p = calculatePricing(s);
-  assert.equal(p.totalPrice, 2500 + 1000);
-  assert.equal(p.reservationFee, 1500 + 500);
-  assert.equal(p.remainingBalance, 3500 - 2000);
+  assert.equal(p.totalPrice, 2500 + 1500);
 });
 
 test('pricing: the same major service can be selected twice', () => {
-  const service = findMajorService('hair-blending')!;
+  const service = findMajorService('hair-system')!;
   const variant = findVariant(service, 'standard')!;
   const selection: BookingSelection = {
     haircutQuantity: 0,
@@ -275,7 +272,6 @@ test('pricing: the same major service can be selected twice', () => {
   };
   const pricing = calculatePricing(selection);
   assert.equal(pricing.majorTotal, variant.price * 2);
-  assert.equal(pricing.reservationFee, 1000);
   assert.equal(serviceHours(selection), variant.durationHours * 2);
 });
 
@@ -440,16 +436,16 @@ test('dashboard month range includes the full Manila calendar month', () => {
 test('dashboard counts active bookings and full-price revenue only when completed', () => {
   const range = getDashboardDateRange('week', new Date('2026-01-04T16:30:00.000Z'));
   const stats = summarizeDashboardBookings([
-    { appointment_date: '2026-01-05', status: 'pending', total_price: 1500 },
-    { appointment_date: '2026-01-06', status: 'paid', total_price: 2500 },
+    { appointment_date: '2026-01-05', status: 'new', total_price: 1500 },
+    { appointment_date: '2026-01-06', status: 'cancelled', total_price: 2500 },
     { appointment_date: '2026-01-07', status: 'completed', total_price: 3499 },
     { appointment_date: '2026-01-08', status: 'cancelled', total_price: 5000 },
     { appointment_date: '2026-01-12', status: 'completed', total_price: 6000 },
   ], range);
 
-  assert.equal(stats.bookingCount, 3);
-  assert.equal(stats.pendingCount, 1);
-  assert.equal(stats.paidCount, 1);
+  assert.equal(stats.bookingCount, 2);
+  assert.equal(stats.newCount, 1);
+  assert.equal(stats.cancelledCount, 2);
   assert.equal(stats.completedCount, 1);
   assert.equal(stats.revenue, 3499);
   assert.equal(stats.daily.find((day) => day.date === '2026-01-07')?.revenue, 3499);
@@ -494,7 +490,7 @@ test('booking server resolves finalized prices and rejects consultation-only ser
   assert.equal(resolved.majorRows[0].name, 'Basic Hair Color');
   assert.equal(resolved.majorRows[0].price, 2500);
   assert.equal(resolved.pricing.totalPrice, 2500);
-  assert.equal(resolved.pricing.reservationFee, 1500);
+  assert.ok(resolved.pricing.totalPrice > 0);
 
   assert.throws(
     () => resolveBooking({
@@ -518,10 +514,4 @@ test('catalogue: 4 service areas with travel times', () => {
   assert.equal(mm.travelHours, 1.5);
   const bat = SERVICE_AREAS.find((a) => a.id === 'batangas')!;
   assert.equal(bat.travelHours, 3);
-});
-
-test('catalogue: haircut reservation fee 500, major 1500', () => {
-  const { RESERVATION_FEE_HAIRCUT, RESERVATION_FEE_MAJOR } = require('../src/lib/catalogue');
-  assert.equal(RESERVATION_FEE_HAIRCUT, 500);
-  assert.equal(RESERVATION_FEE_MAJOR, 1500);
 });

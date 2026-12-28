@@ -3,12 +3,12 @@ import { listBookings } from '@/lib/booking-server';
 import { isSupabaseConfigured } from '@/lib/env';
 
 /**
- * GET /api/admin/bookings?status=paid
+ * GET /api/admin/bookings?status=new
  *
  * Returns bookings for the admin dashboard. Requires an authenticated
  * admin session (enforced inside listBookings).
  *
- * Allowed status values: pending | paid | completed.
+ * Allowed status values: new | cancelled | completed.
  */
 export async function GET(request: Request) {
   if (!isSupabaseConfigured()) {
@@ -18,8 +18,8 @@ export async function GET(request: Request) {
     );
   }
   const { searchParams } = new URL(request.url);
-  const status = searchParams.get('status') ?? 'paid';
-  if (!['pending', 'paid', 'completed'].includes(status)) {
+  const status = searchParams.get('status') ?? 'new';
+  if (!['new', 'cancelled', 'completed'].includes(status)) {
     return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
   }
 

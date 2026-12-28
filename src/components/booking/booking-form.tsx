@@ -21,7 +21,6 @@ import {
   validateCombination,
   type MajorSelection,
 } from '@/lib/booking';
-import { SLOT_LOCK_MINUTES } from '@/lib/catalogue';
 import { CalendarDays } from 'lucide-react';
 import './booking.css';
 
@@ -203,12 +202,12 @@ export function BookingForm() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.checkoutUrl) {
+      if (!res.ok || !data.bookingReference) {
         setSubmitError(data.error || 'Booking failed. Please try again.');
         setSubmitting(false);
         return;
       }
-      window.location.href = data.checkoutUrl;
+      window.location.href = `/book/confirmation?ref=${encodeURIComponent(data.bookingReference)}`;
     } catch {
       setSubmitError('Network error. Please try again.');
       setSubmitting(false);
@@ -688,7 +687,7 @@ function StepSchedule(props: {
             ))}
           </div>
           <p className="slot-note">
-            Estimated arrival includes travel time. A slot is held for {SLOT_LOCK_MINUTES} minutes during checkout.
+            Estimated arrival includes travel time. Your selected time is reserved when you submit the booking.
           </p>
         </>
       )}
@@ -707,10 +706,9 @@ function StepReview(props: {
 }) {
   return (
     <div className="book-card">
-      <h2 className="book-section-title">Review &amp; pay</h2>
+      <h2 className="book-section-title">Review &amp; book</h2>
       <p className="book-section-sub">
-        Confirm your booking, then pay the reservation fee through PayRex secure checkout. Your
-        slot is held for {SLOT_LOCK_MINUTES} minutes during payment.
+        Submit your appointment request. Jess will be in contact with you after reviewing the details.
       </p>
       <div className="ac-grid">
         <div className="row"><span className="k">Name</span><span className="v">{props.name}</span></div>
@@ -747,22 +745,15 @@ function StepReview(props: {
         <div className="row" style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
           <span className="k">Total service price</span><span className="v" style={{ fontWeight: 600 }}>{formatCurrency(props.pricing.totalPrice)}</span>
         </div>
-        <div className="row" style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-          <span className="k">Reservation fee (pay now)</span><span className="v" style={{ fontWeight: 700, color: '#9e7831' }}>{formatCurrency(props.pricing.reservationFee)}</span>
-        </div>
-        <div className="row" style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0' }}>
-          <span className="k">Remaining (cash on appointment)</span><span className="v" style={{ fontWeight: 600 }}>{formatCurrency(props.pricing.remainingBalance)}</span>
-        </div>
       </div>
       <p className="slot-note" style={{ marginTop: 14 }}>
-        The reservation fee is <b>non-refundable</b> and is deducted from your total. The remaining
-        balance is paid in cash during the appointment.
+        No payment is required to submit this booking. The total service price is payable at the appointment.
       </p>
       {props.submitError && <div className="combo-note error" style={{ marginTop: 14 }}>{props.submitError}</div>}
       <div className="book-actions" style={{ marginTop: 22 }}>
         <button className="btn btn-ghost" onClick={() => window.history.back()} disabled={props.submitting}>← Back</button>
         <button className="btn btn-primary" onClick={props.onSubmit} disabled={props.submitting}>
-          {props.submitting ? 'Redirecting to PayRex…' : `Pay ${formatCurrency(props.pricing.reservationFee)} reservation`}
+          {props.submitting ? 'Booking appointment…' : 'Book appointment'}
         </button>
       </div>
     </div>
@@ -815,8 +806,6 @@ function Summary({
           <div className="summary-line"><span className="k">Reserved block</span><span className="v">{duration.committedHours}h</span></div>
           <div className="summary-line"><span className="k">Area</span><span className="v">{area?.label ?? '—'}</span></div>
           <div className="summary-line"><span className="k">Total price</span><span className="v">{formatCurrency(pricing.totalPrice)}</span></div>
-          <div className="summary-line reservation"><span className="k">Reservation fee</span><span className="v">{formatCurrency(pricing.reservationFee)}</span></div>
-          <div className="summary-line balance"><span className="k">Balance (cash)</span><span className="v">{formatCurrency(pricing.remainingBalance)}</span></div>
         </div>
         {!comboValid && hasItems && (
           <p className="slot-note" style={{ color: '#d8a46a', marginTop: 12 }}>Adjust your selection to meet the allowed combinations.</p>

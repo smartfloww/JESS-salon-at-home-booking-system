@@ -8,6 +8,7 @@ import { BUSINESS } from '@/lib/catalogue';
 const navItems: { label: string; path: string }[] = [
   { label: 'Home', path: '/' },
   { label: 'Services', path: '/services' },
+  { label: 'Our Work', path: '/work' },
   { label: 'About', path: '/about' },
 ];
 

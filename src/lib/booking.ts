@@ -15,8 +15,6 @@ import {
   HAIRCUT_HOURS_PER_PERSON,
   MAX_HAIRCUTS,
   MAX_MAJORS_ONLY,
-  RESERVATION_FEE_HAIRCUT,
-  RESERVATION_FEE_MAJOR,
   SERVICE_AREAS,
   WORKING_END_HOUR,
   WORKING_START_HOUR,
@@ -45,8 +43,6 @@ export interface PriceBreakdown {
   haircutTotal: number;
   majorTotal: number;
   totalPrice: number;
-  reservationFee: number;
-  remainingBalance: number;
 }
 
 export interface DurationBreakdown {
@@ -165,36 +161,16 @@ export function majorTotal(selections: MajorSelection[]): number {
   }, 0);
 }
 
-function majorReservationFee(selections: MajorSelection[]): number {
-  return selections.reduce((sum, sel) => {
-    const service = findBookableMajorService(sel.serviceId);
-    if (!service) return sum;
-    const variant = findVariant(service, sel.variantId);
-    if (!variant) return sum;
-    const fee =
-      variant.price < RESERVATION_FEE_MAJOR
-        ? RESERVATION_FEE_HAIRCUT
-        : RESERVATION_FEE_MAJOR;
-    return sum + fee;
-  }, 0);
-}
-
 export function calculatePricing(selection: BookingSelection): PriceBreakdown {
   const haircutQty = selection.haircutQuantity;
 
   const haircutSub = haircutTotal(haircutQty);
   const majorSub = majorTotal(selection.majorSelections);
   const totalPrice = haircutSub + majorSub;
-  const reservationFee =
-    RESERVATION_FEE_HAIRCUT * haircutQty + majorReservationFee(selection.majorSelections);
-  const remainingBalance = Math.max(0, totalPrice - reservationFee);
-
   return {
     haircutTotal: haircutSub,
     majorTotal: majorSub,
     totalPrice,
-    reservationFee,
-    remainingBalance,
   };
 }
 

@@ -18,7 +18,7 @@ export default function AboutPage() {
           <p>
             Send a message with the service you have in mind. For color and chemical services,
             include your hair length, current color and any inspiration photos. You can also book
-            online and reserve your slot with a reservation fee.
+            online and Jess will be in contact after reviewing your appointment details.
           </p>
           <img
             src="/imgs/home-service.png"
@@ -76,27 +76,13 @@ export default function AboutPage() {
           </div>
 
           <div className="booking-panel">
-            <p className="eyebrow">BOOKING &amp; PAYMENT</p>
+            <p className="eyebrow">ONLINE BOOKING</p>
             <h3>Reserve your slot online</h3>
             <p>
-              Book through this website and reserve your appointment with a reservation fee via
-              PayRex secure checkout. The reservation fee is deducted from the total service bill,
-              and the remaining balance is paid in cash during the appointment.
+              Choose your services and preferred time, then submit your booking online. No payment
+              is required to book. Jess will contact you after reviewing your appointment details.
             </p>
-            <div className="booking-fees">
-              <p>
-                <strong>Haircut bookings:</strong> {''}
-                ₱500 reservation fee per person
-              </p>
-              <p>
-                <strong>Major service bookings:</strong> {''}
-                ₱500 per service under ₱1,500; ₱1,500 per service at ₱1,500 or more
-              </p>
-            </div>
-            <p className="reservation-policy">
-              <strong>The reservation fee is non-refundable.</strong> Book online to lock in your
-              preferred date and time.
-            </p>
+            <p className="reservation-policy">The total service price is payable during the appointment.</p>
           </div>
         </div>
       </section>

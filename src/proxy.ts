@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
-import { createClient } from '@supabase/supabase-js';
 
 /**
  * Refresh the Supabase auth session and guard protected /admin routes.
@@ -19,10 +18,7 @@ export async function proxy(request: NextRequest) {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  // Without the server-only key, admin access cannot be verified.
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+  if (!supabaseUrl || !anonKey) {
     return redirectToLogin(url, pathname, 'verification_failed');
   }
 
@@ -51,23 +47,6 @@ export async function proxy(request: NextRequest) {
 
   if (!user) {
     return redirectToLogin(url, pathname, undefined, response);
-  }
-
-  const adminClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-  const { data: config, error } = await adminClient
-    .from('app_config')
-    .select('admin_user_id')
-    .eq('id', 1)
-    .maybeSingle();
-
-  if (error) {
-    console.error('Could not verify configured admin in proxy:', error);
-    return redirectToLogin(url, pathname, 'verification_failed', response);
-  }
-  if (config?.admin_user_id !== user.id) {
-    return redirectToLogin(url, pathname, 'access_denied', response);
   }
 
   return response;

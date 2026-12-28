@@ -38,7 +38,7 @@ function getServiceKey(): string {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!key) {
     throw new ConfigError(
-      'SUPABASE_SERVICE_ROLE_KEY is not configured. This server-only secret is required to create bookings and process payments. See .env.example.',
+      'SUPABASE_SERVICE_ROLE_KEY is not configured. This server-only secret is required for booking operations. See .env.example.',
     );
   }
   return key;
@@ -80,7 +80,7 @@ export async function createAuthClient(): Promise<SupabaseClient> {
   });
 }
 
-/** Returns the configured admin user, or null if not signed in or not an admin. */
+/** Returns the signed-in Supabase user, or null when there is no session. */
 export async function getAdminUser() {
   if (!isSupabaseConfigured()) return null;
 
@@ -95,19 +95,5 @@ export async function getAdminUser() {
     return null;
   }
 
-  if (!user) return null;
-
-  try {
-    const { data, error } = await createServiceClient()
-      .from('app_config')
-      .select('admin_user_id')
-      .eq('id', 1)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data?.admin_user_id === user.id ? user : null;
-  } catch (error) {
-    console.error('Could not verify configured admin:', error);
-    return null;
-  }
+  return user ?? null;
 }

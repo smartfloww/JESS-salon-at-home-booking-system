@@ -12,8 +12,8 @@ export interface AdminDashboardStats {
   startDate: string;
   endDate: string;
   bookingCount: number;
-  pendingCount: number;
-  paidCount: number;
+  newCount: number;
+  cancelledCount: number;
   completedCount: number;
   revenue: number;
   daily: Array<{
@@ -75,8 +75,8 @@ export function summarizeDashboardBookings(
     startDate: range.startDate,
     endDate: range.endDate,
     bookingCount: 0,
-    pendingCount: 0,
-    paidCount: 0,
+    newCount: 0,
+    cancelledCount: 0,
     completedCount: 0,
     revenue: 0,
     daily: [],
@@ -84,13 +84,17 @@ export function summarizeDashboardBookings(
 
   for (const booking of bookings) {
     const daily = dailyByDate.get(booking.appointment_date);
-    if (!daily || !['pending', 'paid', 'completed'].includes(booking.status)) continue;
+    if (!daily || !['new', 'cancelled', 'completed'].includes(booking.status)) continue;
+
+    if (booking.status === 'cancelled') {
+      stats.cancelledCount++;
+      continue;
+    }
 
     stats.bookingCount++;
     daily.bookingCount++;
 
-    if (booking.status === 'pending') stats.pendingCount++;
-    if (booking.status === 'paid') stats.paidCount++;
+    if (booking.status === 'new') stats.newCount++;
     if (booking.status === 'completed') {
       stats.completedCount++;
       stats.revenue += booking.total_price;
