@@ -61,6 +61,7 @@
 .major-item-select{flex:1;min-width:0;min-height:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:transparent;cursor:pointer}
 .major-item-copy{display:grid;gap:4px;min-width:0}
 .major-item-name{font:500 14px 'Playfair Display',serif;color:#191817}
+.major-item-description{font-size:10px;line-height:1.5;color:#7c6f60}
 .major-item-select .price-from{font-size:10px;color:#7c6f60}
 .major-item-status,.major-item-action{flex:none;font-size:9px;letter-spacing:.07em;text-transform:uppercase}
 .major-item-status{color:#8a6d1f}

@@ -465,6 +465,7 @@ function StepServices({
                         >
                           <span className="major-item-copy">
                             <span className="major-item-name">{service.name}</span>
+                            {service.description && <span className="major-item-description">{service.description}</span>}
                             <span className="price-from">
                               {hasVariants
                                 ? `From ${formatCurrency(Math.min(...service.variants.map((v) => v.price)))}`

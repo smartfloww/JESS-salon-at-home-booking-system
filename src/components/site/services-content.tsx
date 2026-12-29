@@ -99,7 +99,7 @@ function MajorServiceInfo({ serviceName }: { serviceName: string }) {
     );
   }
 
-  if (service.description) {
+  if (service.description && service.variants.length === 1) {
     return (
       <div className="service-price-detail">
         <span>{formatCurrency(service.variants[0].price)} · {service.variants[0].durationHours} hr</span>
@@ -126,6 +126,7 @@ function MajorServiceInfo({ serviceName }: { serviceName: string }) {
   ]);
   return (
     <div className="service-table-block">
+      {service.description && <small className="service-description">{service.description}</small>}
       <PriceTable rows={rows} />
     </div>
   );
@@ -269,6 +270,10 @@ export function ServicesContent() {
             <p>
               Extra charges may apply for unusually thick or dense hair; final pricing is confirmed
               after assessment.
+            </p>
+            <p>
+              Please allow up to 2 extra hours for thick hair. Appointment duration varies by hair
+              thickness, so we recommend keeping your day free.
             </p>
           </aside>
         </div>

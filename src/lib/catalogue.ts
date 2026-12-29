@@ -184,6 +184,7 @@ export const MAJOR_SERVICES: Service[] = [
     name: 'Fashion Hair Color w/Treatment',
     type: 'major',
     category: 'Hair Coloring',
+    description: 'Bleaching-based fashion color, including full-head bleach, balayage, highlights, ash or platinum shades, pastel, ombré, and peekaboo. Includes treatment.',
     variants: lengthVariants([
       ['Roots Regrowth', 4999, 5],
       ['Short', 5500, 5],
